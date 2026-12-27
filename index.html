@@ -27,7 +27,9 @@
         >ネトミエ<small>NET-MIE</small></strong
       >
       <nav id="modes"></nav>
-      <button id="help">使い方</button>
+      <div class="actions">
+        <button id="lesson">学習ノート</button><button id="help">使い方</button>
+      </div>
     </header>
     <main>
       <section class="bar">
@@ -51,11 +53,13 @@
         </div>
       </section>
       <section id="lab" hidden></section>
+      <div id="overview" aria-label="4か所の状態" role="status"></div>
       <section class="grid">
         <article id="left"></article>
         <section id="map"></section>
         <article id="right"></article>
       </section>
+      <div id="rules"></div>
       <section class="panel">
         <div class="bar">
           <nav id="tabs"></nav>
@@ -64,7 +68,101 @@
         <div id="content"></div>
       </section>
     </main>
-    <dialog>
+    <dialog id="notebook" aria-labelledby="lessonTitle">
+      <div class="bar">
+        <h2 id="lessonTitle">送った投稿はどこにある？</h2>
+        <form method="dialog"><button>実験画面に戻る</button></form>
+      </div>
+      <div id="chapters"></div>
+      <section class="chapter">
+        <h3>予想する　｜　0〜7分</h3>
+        <p>
+          Aから送信してもAの画面にまだ表示されていないとき、サーバーにはもう保存されていることがある？
+        </p>
+        <label
+          >予想とその理由<textarea id="prediction" rows="3"></textarea>
+        </label>
+        <p>
+          実験の前に考えよう。イベントへの参加申込で返事がない。もう一度押すと何が起きる？
+        </p>
+        <label
+          >考えられる原因と結果<textarea id="before" rows="2"></textarea>
+        </label>
+      </section>
+      <section class="chapter">
+        <h3>4か所を観察する　｜　7〜25分</h3>
+        <p>
+          メッセージ → 解剖 → リセット →
+          一時停止。Aから短い文を送り、ステップで進めよう。各時点でノートに戻り、件数と処理を自分の言葉で記録しよう。
+        </p>
+        <div id="reference"></div>
+        <table id="observations">
+          <thead>
+            <tr>
+              <th>止める場所</th>
+              <th>A画面</th>
+              <th>サーバー処理</th>
+              <th>共有表</th>
+              <th>B画面</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p>
+          8回目の後は再生し、Bで更新。Bから「既読を通知」して、完了後にAで更新しよう。
+        </p>
+        <label
+          >取得、既読通知、人が読むことはどう違う？<textarea
+            id="receipt"
+            rows="2"
+          ></textarea>
+        </label>
+      </section>
+      <section class="chapter">
+        <h3>原因を診断する　｜　25〜38分</h3>
+        <p>
+          独立した2つの実験です。各回とも初めは3件。Aが「図書室に集合！」と投稿しました。端末だけを見て、どこまで処理されたか考えよう。
+        </p>
+        <div id="cases"></div>
+        <label
+          >同じ受付番号で再送する仕組みは、どんなときに役立つ？<textarea
+            id="reason"
+            rows="2"
+          ></textarea>
+        </label>
+      </section>
+      <section class="chapter">
+        <h3>別の場面で説明する　｜　38〜50分</h3>
+        <p>
+          図書の予約に返事がなく、予約一覧にもまだ出ていません。もう一度予約するとどうなる？
+        </p>
+        <label
+          >要求が届かなかった場合・処理中・応答だけ消えた場合に分けて、保存状態と再送結果を説明しよう。<textarea
+            id="transfer"
+            rows="5"
+          ></textarea>
+        </label>
+        <label
+          >確認だけでは不十分な理由と、重複を防ぐ工夫は？<textarea
+            id="design"
+            rows="2"
+          ></textarea>
+        </label>
+        <label
+          >この教材と実際のアプリで異なるかもしれない点は？<textarea
+            id="limits"
+            rows="2"
+          ></textarea>
+        </label>
+      </section>
+      <div class="row">
+        <button id="erase">ノートを消去</button
+        ><button id="print">印刷・PDF保存</button
+        ><button id="next">次へ</button>
+      </div>
+      <small id="persistence"></small>
+    </dialog>
+    <dialog id="info" aria-label="説明">
       <form method="dialog"><button aria-label="閉じる">×</button></form>
       <div id="detail"></div>
     </dialog>

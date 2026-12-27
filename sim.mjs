@@ -11,6 +11,10 @@ export const stages = [
   "レスポンスを送信",
   "端末の画面を更新",
 ];
+export const clock = () => new Date().toTimeString().slice(0, 8);
+export function phase(s) {
+  return s < 2 ? "行き" : s < 5 ? "処理" : "帰り";
+}
 export class Simulation {
   constructor(shop = false) {
     this.shop = shop;
@@ -26,6 +30,7 @@ export class Simulation {
         )
       : ["明日の集合は何時？", "朝9時だよ！", "ありがとう！"].map(
           (text, i) => ({
+            id: i + 1,
             from: i % 2,
             to: 1 - (i % 2),
             time: "09:0" + i,
@@ -38,10 +43,11 @@ export class Simulation {
       login: true,
       cart: [],
       note: "",
-      query: "",
-      limit: 0,
+      snapshot: clock(),
+      nextTicket: 1,
     }));
     this.orders = [];
+    this.dedupe = false;
     this.queue = [];
     this.logs = [];
     this.fault = "正常";
@@ -49,17 +55,31 @@ export class Simulation {
   }
   request(i, action, body = {}) {
     let c = this.clients[i];
-    let job = {
+    if (action === "送信") {
+      body = { text: body.text, ticket: c.nextTicket++ };
+      c.lastPost = copy(body);
+    }
+    this.enqueue(i, action, body);
+  }
+  retry(i) {
+    const post = this.clients[i].lastPost;
+    if (post) this.enqueue(i, "送信", post);
+  }
+  enqueue(i, action, body) {
+    const c = this.clients[i];
+    const job = {
+      dedupe: this.dedupe,
       i,
       action,
       body: copy(body),
       login: c.login,
       f: this.fault,
       s: -1,
-      method: ["送信", "注文"].includes(action) ? "POST" : "GET",
+      method: ["送信", "注文", "既読通知"].includes(action) ? "POST" : "GET",
       path: {
         送信: "/messages",
         更新: "/messages",
+        既読通知: "/receipts",
         検索: "/products",
         注文: "/orders",
       }[action],
@@ -72,6 +92,7 @@ export class Simulation {
     const { action: a, i, body: b, f } = j;
     if (j.status) return;
     j.status = 200;
+    j.snapshot = clock();
     if (a === "検索") {
       j.result = this.db.filter(
         (p) => p.name.includes(b.query) && (!b.limit || price(p) <= b.limit),
@@ -98,19 +119,32 @@ export class Simulation {
       };
       this.orders.push(order);
       j.result = order;
+    } else if (a === "既読通知") {
+      // Only acknowledge messages this client actually received.
+      const ids = [];
+      for (const m of this.db) {
+        if (m.to === i && b.ids.includes(m.id)) {
+          m.read = true;
+          ids.push(m.id);
+        }
+      }
+      j.result = { ids };
     } else {
-      if (a === "送信")
-        this.db.push({
-          from: i,
-          to: 1 - i,
-          text: b.text,
-          time: new Date().toTimeString().slice(0, 5),
-          read: false,
-        });
-      if (a === "更新")
-        this.db.forEach((m) => {
-          if (m.to === i) m.read = true;
-        });
+      if (a === "送信") {
+        j.duplicate =
+          j.dedupe &&
+          this.db.some((m) => m.from === i && m.ticket === b.ticket);
+        if (!j.duplicate)
+          this.db.push({
+            id: this.db.length + 1,
+            ticket: b.ticket,
+            from: i,
+            to: 1 - i,
+            text: b.text,
+            time: new Date().toTimeString().slice(0, 5),
+            read: false,
+          });
+      }
       j.result = this.db;
     }
     j.result = copy(j.result);
@@ -132,7 +166,8 @@ export class Simulation {
       (s === 2 && ["通信失敗", "サーバー停止"].includes(f)) ||
       (s === 7 && f === "応答消失")
     ) {
-      label = c.note = f + "・応答なし";
+      label = f + "・応答なし";
+      c.note = "応答なし";
       stop = true;
     } else if (s === 3) {
       if (!j.login && f !== "権限確認漏れ") j.status = 401;
@@ -145,6 +180,13 @@ export class Simulation {
         j.before = copy(this.db);
         this.process(j);
         j.after = copy(this.db);
+        label = {
+          送信: j.duplicate ? "同じ受付番号のため保存せず" : "投稿を保存",
+          更新: "投稿一覧を取得",
+          既読通知: "既読を記録",
+          検索: "商品を検索",
+          注文: "在庫を減らし注文を記録",
+        }[a];
         if (j.status === 409) label = "在庫不足・注文中止";
       }
     } else if (s === 5) {
@@ -156,14 +198,21 @@ export class Simulation {
         };
       label += " " + j.status;
     } else if (s === 7) {
-      if (j.status !== 200) c.note = j.result.error;
-      else if (f === "更新漏れ") label = c.note = "画面を更新せず終了";
-      else if (a === "注文") {
+      if (a === "注文") label = "注文結果を表示（一覧は未更新）";
+      if (j.status !== 200) {
+        c.note = j.result.error;
+        label = a === "注文" ? label : "エラーを表示";
+      } else if (f === "更新漏れ") label = c.note = "画面を更新せず終了";
+      else if (a === "既読通知") {
+        for (const m of c.data) if (j.result.ids.includes(m.id)) m.read = true;
+        label = c.note = "既読通知完了";
+      } else if (a === "注文") {
         c.cart = c.cart.filter((id) => !j.body.ids.includes(id));
         c.note = "注文完了 ¥" + j.result.total;
       } else {
         c.data = copy(j.result);
-        c.note = a + "完了";
+        c.snapshot = j.snapshot;
+        c.note = j.duplicate ? "保存済み" : a + "完了";
       }
     }
     this.logs.unshift({
@@ -171,7 +220,7 @@ export class Simulation {
       label,
       time: new Date().toTimeString().slice(0, 8),
     });
-    this.logs.length = Math.min(150, this.logs.length);
+    this.logs.length = Math.min(300, this.logs.length);
     if (stop || s === 7) this.queue.shift();
     return this.logs[0];
   }

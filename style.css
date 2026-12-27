@@ -566,3 +566,348 @@ td input {
     padding: 6px;
   }
 }
+.actions,
+.postActions,
+#chapters {
+  display: flex;
+  gap: 8px;
+}
+#lesson,
+#next {
+  background: var(--green);
+  color: white;
+}
+#overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+  margin-bottom: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  box-shadow: 0 2px 7px #1234560a;
+}
+#overview > div {
+  padding: 8px 16px;
+  border-right: 1px solid var(--line);
+}
+#overview > div:last-child {
+  border: none;
+}
+#overview small {
+  display: block;
+}
+#overview > div:first-child small {
+  color: #265fc3;
+}
+#overview > div:last-child small {
+  color: #7846b9;
+}
+#overview .changed {
+  background: #fff3ca;
+  box-shadow: inset 0 -3px #c88600;
+}
+#overview .changed small:after {
+  content: "変化";
+  color: #895300;
+  font-weight: bold;
+}
+#rules {
+  margin: 10px 0;
+  color: #486078;
+  font-size: 13px;
+}
+#rules b {
+  color: var(--green);
+  margin-right: 8px;
+}
+.simple #overview {
+  display: none;
+}
+article form select {
+  flex: 0 0 auto;
+  padding-inline: 6px;
+}
+#lab input {
+  height: auto;
+  width: auto;
+  accent-color: var(--green);
+}
+#lab label {
+  white-space: nowrap;
+}
+#lab:not([hidden]) {
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  gap: 10px;
+}
+#lab select,
+#lab button {
+  height: 32px;
+  font-size: 13px;
+}
+.postActions {
+  padding: 0 12px;
+}
+.postActions button {
+  font-size: 12px;
+  height: 30px;
+  margin-bottom: 6px;
+  color: var(--green);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.status {
+  padding: 6px 9px;
+  bottom: 2%;
+  max-width: 100%;
+}
+.person {
+  padding: 6px 14px;
+}
+.person .avatar {
+  width: 29px;
+  height: 29px;
+}
+.bubble {
+  margin: 8px 0;
+}
+.bubble span {
+  padding: 7px 11px;
+}
+.feed {
+  padding-block: 4px;
+}
+.panel {
+  margin-top: 10px;
+}
+main > .bar {
+  margin: 14px 0;
+}
+#info {
+  overflow-wrap: anywhere;
+}
+#info details {
+  margin-block: 10px;
+}
+#info summary {
+  color: var(--green);
+}
+#info summary:before {
+  content: "＋";
+}
+#info details[open] summary:before {
+  content: "−";
+}
+#notebook {
+  width: min(850px, 96vw);
+  max-height: 93vh;
+  color: inherit;
+}
+#notebook h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+#notebook h3 {
+  color: var(--green);
+}
+#chapters {
+  margin-top: 12px;
+}
+#chapters button {
+  flex: 1;
+}
+#chapters [aria-pressed="true"] {
+  color: #03665f;
+  background: #def6ef;
+  border-color: #579f92;
+}
+#notebook textarea,
+.written {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  resize: vertical;
+  border: 1px solid #b5c4d4;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+  margin: 4px 0 10px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#notebook td,
+#notebook th {
+  padding: 4px;
+}
+#observations {
+  table-layout: fixed;
+}
+#reference {
+  padding: 10px;
+  background: #fff5d5;
+  margin-bottom: 8px;
+}
+#notebook fieldset {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+}
+#notebook legend {
+  color: var(--green);
+  font-weight: bold;
+}
+#notebook label {
+  display: block;
+}
+#notebook .row {
+  padding: 10px 0;
+}
+#erase {
+  margin-right: auto;
+}
+:focus-visible {
+  outline: 3px solid #245fc3;
+  outline-offset: 1px;
+}
+@media (max-height: 800px) and (min-width: 851px) {
+  header {
+    height: 60px;
+  }
+  main > .bar {
+    margin: 10px 0;
+  }
+  article {
+    height: clamp(385px, 52vh, 410px);
+  }
+  .head {
+    padding-block: 9px;
+  }
+  article form {
+    padding-block: 8px;
+  }
+  .node.db {
+    top: 70%;
+  }
+  .node:not(.db) {
+    top: 31%;
+  }
+  #overview > div {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 1050px) {
+  #lab:not([hidden]) {
+    font-size: 13px;
+    gap: 6px;
+  }
+  #overview > div {
+    padding-inline: 9px;
+  }
+  .status {
+    font-size: 11px;
+  }
+}
+@media (max-width: 850px) {
+  #overview {
+    grid-template-columns: 1fr 1fr;
+  }
+  #overview > div {
+    padding: 4px 6px;
+  }
+  #chapters {
+    flex-wrap: wrap;
+  }
+  #notebook {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .packet {
+    animation: none;
+    left: 45%;
+  }
+}
+#paper {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 13mm;
+  }
+  body:has(#paper) > :not(#paper),
+  dialog::backdrop {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  #paper {
+    display: block;
+    font-size: 10pt;
+    line-height: 1.5;
+  }
+  #paper h2 {
+    margin: 0;
+  }
+  #paper .chapter:nth-of-type(3) {
+    break-before: page;
+  }
+  #paper fieldset,
+  #paper label,
+  #paper tr {
+    break-inside: avoid;
+  }
+  #paper p,
+  #paper h3,
+  #paper ul {
+    margin: 4px 0;
+  }
+  #paper label {
+    display: block;
+  }
+  #paper table {
+    table-layout: fixed;
+  }
+  #paper td,
+  #paper th {
+    padding: 3px;
+  }
+  #paper fieldset {
+    border: 1px solid #8899aa;
+  }
+  .written {
+    min-height: 44px;
+    margin: 3px 0;
+  }
+}
+#watch {
+  height: 28px;
+  font-size: 13px;
+  padding-inline: 5px;
+}
+#rules label {
+  display: inline-block;
+}
+#paper:not(:has(li)) .written:empty {
+  min-height: 78px;
+}
+@media (min-width: 851px) {
+  .controls {
+    flex-shrink: 0;
+  }
+}
+.simple #rules label {
+  display: none;
+}
+#paper:not(:has(li)) .chapter:last-child label:first-of-type .written:empty {
+  min-height: 110px;
+}
