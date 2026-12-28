@@ -43,10 +43,10 @@ labels.forEach((label, i) => {
   $("chapters").append(b);
 });
 for (const [i, label] of [
-  "要求生成（1回）",
-  "処理後（5回）",
-  "応答後（8回）",
-  "Bの更新完了",
+  "保存",
+  "Bの受信",
+  "既読の記録",
+  "Aに反映",
 ].entries()) {
   const row = $("observations").tBodies[0].insertRow();
   row.insertCell().textContent = label;

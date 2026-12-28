@@ -7,6 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'"
     />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <title>ネトミエ | 通信シミュレーター</title>
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -40,17 +41,36 @@
             <option>ショッピング</option>
           </select>
         </div>
-        <span class="tag">仮想通信</span>
+        <span class="tag">仮想通信 ・ 一例</span>
+        <button id="explore">今のやりとりを解剖 →</button>
         <div class="controls">
-          <button id="play"></button><button id="step">ステップ</button
-          ><select id="speed" aria-label="再生速度">
-            <option value="1400">0.25×</option>
-            <option value="700">0.5×</option>
-            <option value="350" selected>1×</option>
-            <option value="175">2×</option>
-            <option value="70">5×</option></select
+          <button id="start" title="先頭で停止">先頭</button>
+          <button id="back" aria-label="1コマ戻る" title="1コマ戻る"></button>
+          <button id="play"></button>
+          <button id="step" aria-label="1コマ進む" title="1コマ進む"></button>
+          <button id="end" title="最新の状態に戻る">最新へ</button>
+          <select id="speed" aria-label="再生速度">
+            <option value="700">0.1×</option>
+            <option value="350">0.2×</option>
+            <option value="140">0.5×</option>
+            <option value="70" selected>1×</option>
+            <option value="35">2×</option></select
           ><button id="reset">リセット</button>
         </div>
+      </section>
+      <section id="timeline" aria-label="記録の再生">
+        <select id="recording" aria-label="操作の記録"></select>
+        <input
+          type="range"
+          id="seek"
+          aria-label="コマを移動"
+          min="0"
+          max="0"
+          value="0"
+        />
+        <output id="position" for="seek">0 / 0</output>
+        <span id="counter"></span
+        ><small id="returnHint">操作は「最新へ」</small>
       </section>
       <section id="lab" hidden></section>
       <div id="overview" aria-label="4か所の状態" role="status"></div>
@@ -60,6 +80,7 @@
         <article id="right"></article>
       </section>
       <div id="rules"></div>
+      <section id="guide"></section>
       <section class="panel">
         <div class="bar">
           <nav id="tabs"></nav>
@@ -75,25 +96,25 @@
       </div>
       <div id="chapters"></div>
       <section class="chapter">
-        <h3>予想する　｜　0〜7分</h3>
+        <h3>体験と予想　｜　0〜10分</h3>
         <p>
-          Aから送信してもAの画面にまだ表示されていないとき、サーバーにはもう保存されていることがある？
+          両方のトークを開き、体験でAから「おはよう」と送ろう。既読になるまで、通信は何回あったと思う？
+          要求・応答・通知を片道ずつ数えます。
         </p>
         <label
           >予想とその理由<textarea id="prediction" rows="3"></textarea>
         </label>
         <p>
-          実験の前に考えよう。イベントへの参加申込で返事がない。もう一度押すと何が起きる？
+          送信直後、まだAに表示されていない投稿が、すでにサーバーに保存されていることはある？
         </p>
         <label
-          >考えられる原因と結果<textarea id="before" rows="2"></textarea>
+          >予想した保存場所と理由<textarea id="before" rows="2"></textarea>
         </label>
       </section>
       <section class="chapter">
-        <h3>4か所を観察する　｜　7〜25分</h3>
+        <h3>解剖して観察する　｜　10〜30分</h3>
         <p>
-          メッセージ → 解剖 → リセット →
-          一時停止。Aから短い文を送り、ステップで進めよう。各時点でノートに戻り、件数と処理を自分の言葉で記録しよう。
+          解剖で今の送信を再生しよう。「先頭」で止め、コマ送りや場面ボタンで4か所を比較。件数、未読・既読、処理を記録しよう。
         </p>
         <div id="reference"></div>
         <table id="observations">
@@ -109,7 +130,7 @@
           <tbody></tbody>
         </table>
         <p>
-          8回目の後は再生し、Bで更新。Bから「既読を通知」して、完了後にAで更新しよう。
+          Bに表示された瞬間、共有表が既読になった瞬間、Aに既読が付いた瞬間は同じだった？
         </p>
         <label
           >取得、既読通知、人が読むことはどう違う？<textarea
@@ -119,9 +140,9 @@
         </label>
       </section>
       <section class="chapter">
-        <h3>原因を診断する　｜　25〜38分</h3>
+        <h3>実験と診断　｜　30〜45分</h3>
         <p>
-          独立した2つの実験です。各回とも初めは3件。Aが「図書室に集合！」と投稿しました。端末だけを見て、どこまで処理されたか考えよう。
+          実験で「既読を自動通知」を外し、Aから送ってみよう。次は別の2つの事例です。最初は3件。Aが「図書室に集合！」と投稿しました。
         </p>
         <div id="cases"></div>
         <label
@@ -132,7 +153,7 @@
         </label>
       </section>
       <section class="chapter">
-        <h3>別の場面で説明する　｜　38〜50分</h3>
+        <h3>振り返り　｜　45〜50分</h3>
         <p>
           図書の予約に返事がなく、予約一覧にもまだ出ていません。もう一度予約するとどうなる？
         </p>

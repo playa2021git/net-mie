@@ -41,6 +41,8 @@ export class Simulation {
     this.clients = names.map(() => ({
       data: copy(this.db),
       login: true,
+      open: true,
+      pending: false,
       cart: [],
       note: "",
       snapshot: clock(),
@@ -215,14 +217,18 @@ export class Simulation {
         c.note = j.duplicate ? "保存済み" : a + "完了";
       }
     }
-    this.logs.unshift({
+    this.log({
       ...j,
       label,
       time: new Date().toTimeString().slice(0, 8),
     });
-    this.logs.length = Math.min(300, this.logs.length);
+
     if (stop || s === 7) this.queue.shift();
     return this.logs[0];
+  }
+  log(event) {
+    this.logs.unshift(event);
+    this.logs.length = Math.min(300, this.logs.length);
   }
 }
 export function size(x) {

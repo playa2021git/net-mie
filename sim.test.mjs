@@ -130,3 +130,87 @@ test("Bが先のとき、一覧は再取得まで古いまま", () => {
   run(s);
   assert.equal(s.clients[1].data[0].stock, 0);
 });
+
+import { record } from "./flow.mjs";
+const post = (i = 0, text = "おはよう") => ({
+  i,
+  action: "送信",
+  body: { text },
+});
+const toggle = (i) => ({ i, action: "トーク" });
+test("1通の通知・取得・表示・既読は別の遷移。双方向で同じ順序", () => {
+  for (const i of [0, 1]) {
+    const s = new Simulation(),
+      trace = record(s, [post(i)]);
+    assert.equal(trace.length, 37);
+    assert.equal(trace[4].db.length, 3);
+    assert.equal(trace[5].db.length, 4);
+    assert.equal(trace[5].clients[i].data.length, 3);
+    assert.equal(trace[8].clients[i].data.at(-1).read, false);
+    assert.equal(trace[10].clients[1 - i].pending, true);
+    assert.equal(trace[17].clients[1 - i].data.length, 3);
+    assert.equal(trace[18].clients[1 - i].data.at(-1).text, "おはよう");
+    assert.equal(trace[22].db.at(-1).read, false);
+    assert.equal(trace[23].db.at(-1).read, true);
+    assert.equal(trace[35].clients[i].data.at(-1).read, false);
+    assert.equal(trace[36].clients[i].data.at(-1).read, true);
+    assert.equal(trace[36].transfers, 10);
+    assert.equal(s.count, 4);
+  }
+});
+test("過去のコマは返信後も再生可能。巻き戻しで状態とログを変更しない", () => {
+  const s = new Simulation(),
+    trace = record(s, [post()]),
+    snapshot = structuredClone(trace);
+  record(s, [post(1, "おはよう！")]);
+  const live = structuredClone(s);
+  for (let i = trace.length - 1; i >= 0; i--)
+    assert.deepEqual(trace[i], snapshot[i]);
+  assert.deepEqual(structuredClone(s), live);
+  assert.equal(s.db.length, 5);
+});
+test("トークを閉じて通知だけ受信。開くとまとめて取得し既読", () => {
+  const s = new Simulation();
+  record(s, [toggle(1)]);
+  for (let j = 0; j < 2; j++) {
+    const trace = record(s, [post()]);
+    assert.equal(trace.at(-1).transfers, 3);
+  }
+  assert.equal(s.clients[1].pending, true);
+  assert.equal(s.clients[1].data.length, 3);
+  assert.equal(s.db.at(-1).read, false);
+  record(s, [toggle(1)]);
+  assert.equal(s.clients[1].data.length, 5);
+  assert.ok(s.clients[0].data.every((m) => m.read));
+});
+test("自動取得なしでは受信側と送信側それぞれの更新を待つ", () => {
+  const s = new Simulation(),
+    options = { delivery: ["manual", "manual"] };
+  record(s, [post()], options);
+  assert.equal(s.clients[1].data.length, 3);
+  record(s, [{ i: 1, action: "更新" }], options);
+  assert.equal(s.db.at(-1).read, true);
+  assert.equal(s.clients[0].data.at(-1).read, false);
+  record(s, [{ i: 0, action: "更新" }], options);
+  assert.equal(s.clients[0].data.at(-1).read, true);
+});
+test("既読通知を止める実験では一覧を再取得しても未読を保つ", () => {
+  const s = new Simulation();
+  const frames = record(s, [post()], { receipt: false });
+  assert.equal(frames.length, 19);
+  assert.equal(s.db.at(-1).read, false);
+  record(s, [{ i: 1, action: "既読通知" }], { receipt: false });
+  assert.equal(s.clients[0].data.at(-1).read, true);
+});
+test("保存前の失敗では新着通知を送らない。応答消失時は保存済み", () => {
+  const s = new Simulation();
+  s.fault = "通信失敗";
+  assert.equal(record(s, [post()]).at(-1).transfers, 1);
+  assert.equal(s.db.length, 3);
+  s.fault = "応答消失";
+  record(s, [post()]);
+  assert.equal(s.db.length, 4);
+  assert.equal(s.clients[0].data.length, 3);
+  assert.equal(s.clients[1].pending, true);
+  assert.equal(s.db.at(-1).read, false);
+});

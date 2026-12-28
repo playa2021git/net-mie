@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="39" height="39" viewBox="0 0 40 40">
+          <path
+            d="M7 30V10L32 30V10"
+            stroke="#009c91"
+            stroke-width="6"
+            fill="none"
+          />
+          <g fill="#fff" stroke="#009c91" stroke-width="4">
+            <circle cx="7" cy="30" r="5" />
+            <circle cx="32" cy="10" r="5" />
+          </g></svg>

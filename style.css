@@ -911,3 +911,257 @@ main > .bar {
 #paper:not(:has(li)) .chapter:last-child label:first-of-type .written:empty {
   min-height: 110px;
 }
+/* Playback and conversations */
+#timeline,
+#guide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+#timeline select {
+  width: 220px;
+  height: 32px;
+  flex: none;
+  font-size: 13px;
+}
+#seek {
+  flex: 1;
+  cursor: pointer;
+  height: 26px;
+  accent-color: var(--green);
+  padding: 0;
+}
+#position,
+#counter {
+  white-space: nowrap;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#position {
+  min-width: 62px;
+}
+#counter {
+  min-width: 98px;
+  background: #e1f4f2;
+  color: #01655e;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+#guide {
+  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#guide span {
+  color: var(--muted);
+}
+#guide button {
+  font-size: 13px;
+  height: 32px;
+  color: #00695e;
+}
+#back svg {
+  transform: rotate(180deg);
+}
+#back,
+#step {
+  width: 38px;
+  padding: 0;
+}
+#explore {
+  margin-left: auto;
+  color: var(--green);
+  border-color: #7bc5bb;
+}
+#explore:not([hidden]) + .controls {
+  margin-left: 0;
+}
+.simple #timeline,
+.simple .technical,
+.chat:not(.experiment) .reload,
+.chat:not(.experiment) .auto label,
+.closed .person,
+.closed form,
+.closed .auto,
+.closed .postActions,
+.closed .reload,
+.simple.chat .auto,
+.simple.chat #stamp0,
+.simple.chat #stamp1 {
+  display: none;
+}
+.simple.chat article {
+  height: clamp(400px, 62vh, 660px);
+}
+.simple.chat .head {
+  padding: 14px 18px;
+}
+.simple.chat .head b {
+  font-size: 18px;
+}
+.simple.chat .feed {
+  padding: 14px 20px;
+}
+.simple.chat .bubble {
+  margin: 16px 0;
+}
+.simple.chat .bubble span {
+  font-size: 16px;
+  padding: 10px 16px;
+}
+.simple.chat .person {
+  padding: 10px 18px;
+}
+.simple.chat article form {
+  padding: 16px;
+}
+.simple.chat article form input,
+.simple.chat .send {
+  height: 44px;
+}
+.simple.chat #guide {
+  margin-top: 14px;
+}
+.simple.chat #rules {
+  font-size: 15px;
+  margin-top: 19px;
+}
+.simple.chat .feed:not(.closed .feed) {
+  background: #f7faff;
+}
+.chat .closed .feed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--muted);
+}
+.closed .feed .avatar {
+  width: 70px;
+  height: 70px;
+}
+.closed .feed span {
+  color: var(--green);
+  background: #e2f3f1;
+  padding: 9px 16px;
+  border-radius: 30px;
+}
+.closed .toggle {
+  background: var(--green);
+  color: white;
+}
+.chat .head button + button {
+  margin-left: 0;
+}
+.chat .head b {
+  white-space: nowrap;
+}
+.chat .head {
+  gap: 6px;
+}
+.experiment.chat .head {
+  padding-inline: 10px;
+}
+.experiment.chat .head .badge {
+  display: none;
+}
+.chat article:has(.postActions button:not([hidden])) .postActions {
+  flex-wrap: wrap;
+}
+.chat:not(.experiment) .auto {
+  padding-bottom: 4px;
+}
+.chat .auto label {
+  white-space: nowrap;
+}
+.controls {
+  gap: 6px;
+}
+#lab[inert] {
+  opacity: 0.65;
+}
+@media (min-width: 851px) and (max-width: 1150px) {
+  main {
+    width: 97%;
+  }
+  .service select {
+    font-size: 18px;
+  }
+  .controls > * {
+    padding-inline: 8px;
+  }
+  .chat .head b {
+    font-size: 14px;
+  }
+  .chat .head button {
+    padding-inline: 7px;
+  }
+  .chat .head small {
+    font-size: 11px;
+  }
+  .experiment.chat .head button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .chat .auto {
+    padding-inline: 8px;
+  }
+  .tag {
+    padding: 5px;
+  }
+  .experiment.chat .head button svg {
+    display: none;
+  }
+}
+@media (max-height: 800px) and (min-width: 851px) {
+  .experiment article {
+    height: 380px;
+  }
+  #timeline {
+    padding-block: 5px;
+  }
+  #map .node svg {
+    height: 66px;
+  }
+  .link {
+    top: 47%;
+  }
+}
+@media (max-width: 850px) {
+  #timeline,
+  .controls {
+    flex-wrap: wrap;
+  }
+  #timeline select {
+    width: 100%;
+  }
+  #guide {
+    flex-wrap: wrap;
+  }
+  .tag {
+    font-size: 11px;
+  }
+}
+#guide [aria-current="true"] {
+  background: #dff4ef;
+  border-color: var(--green);
+}
+#timeline.review {
+  border-color: #8ccfc7;
+}
+#returnHint {
+  width: 9em;
+  color: var(--green);
+  white-space: nowrap;
+}
+article.working {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--pale);
+}

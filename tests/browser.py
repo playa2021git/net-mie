@@ -9,35 +9,128 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 
+def send(p, sender, text):
+    p.fill(f"#form{sender} input", text)
+    p.click(f"#form{sender} button")
+
+
+def wait_live(p):
+    p.wait_for_selector("#end:disabled", state="attached")
+
+
 def message_flow(p):
+    assert p.is_hidden("#notebook") and p.is_hidden("#timeline")
+    assert p.is_hidden("#reload1") and p.is_hidden("#auto0")
+    send(p, 0, "おはよう")
+    p.wait_for_selector('#feed1 :text("おはよう")')
+    assert "未読" in p.inner_text("#feed0 .bubble:last-child")
+    wait_live(p)
+    assert "既読" in p.inner_text("#feed0 .bubble:last-child")
+    p.click("#explore")
+    p.wait_for_selector("#end:enabled")
     p.click("#play")
-    p.fill("#form0 input", "テスト")
-    p.click("#form0 button")
+    p.click("#start")
+    assert "おはよう" not in p.inner_text("#feed0")
     for _ in range(5):
         p.click("#step")
     assert "4件" in p.inner_text("#overview div:nth-child(3)")
     assert "投稿を保存" in p.inner_text("#overview")
-    assert "テスト" not in p.inner_text("#feed0")
-    for _ in range(3):
-        p.click("#step")
-    assert "テスト" in p.inner_text("#feed0")
-    assert "テスト" not in p.inner_text("#feed1")
-    p.click("#play")
-    p.select_option("#speed", "70")
-    p.click("#reload1")
-    p.wait_for_selector('#feed1 :text("テスト")')
+    assert "おはよう" not in p.inner_text("#feed0")
+    p.click("#back")
+    assert "3件" in p.inner_text("#overview div:nth-child(3)")
+    p.click('#guide [data-frame="18"]')
+    assert "おはよう" in p.inner_text("#feed1")
     assert "末尾未読" in p.inner_text("#overview div:nth-child(3)")
-    p.click("#read1")
-    p.wait_for_selector('#note1:text("既読通知完了")')
+    p.locator("#seek").focus()
+    for _ in range(5):
+        p.keyboard.press("ArrowRight")
     assert "末尾既読" in p.inner_text("#overview div:nth-child(3)")
     assert "末尾未読" in p.inner_text("#overview div:first-child")
-    p.click("#reload0")
-    p.wait_for_selector('#feed0 .mine:last-child small:text("既読")')
+    p.select_option("#speed", "35")
+    p.click("#play")
+    wait_live(p)
+    assert p.inner_text("#counter") == "通信 10 回"
+    assert p.inner_text("#position") == "36 / 36"
+    assert p.inner_text("#feed0").count("おはよう") == 1
     p.click("#tabs button:last-child")
+    assert p.locator("#content tbody tr").count() == 10
     p.click("#content button")
     assert p.is_visible("#info")
     assert not p.is_visible("#info pre")
     p.keyboard.press("Escape")
+    p.click("#modes button:first-child")
+    send(p, 1, "お返事")
+    wait_live(p)
+    assert "お返事" in p.inner_text("#feed0")
+    p.click("#modes button:nth-child(2)")
+    p.select_option("#recording", index=1)
+    p.click("#play")
+    p.wait_for_selector('#position:text("36 / 36")')
+    assert "お返事" not in p.inner_text("#feed0")
+    assert p.is_disabled("#form0 button")
+    p.click("#end")
+    assert "お返事" in p.inner_text("#feed0")
+
+
+def closed_chat(p):
+    p.click("#reset")
+    p.click("#modes button:first-child")
+    p.click("#toggle1")
+    send(p, 0, "図書室")
+    wait_live(p)
+    assert "未読" in p.inner_text("#feed0 .bubble:last-child")
+    assert "通知が届きました" in p.inner_text("#feed1")
+    assert "図書室" not in p.inner_text("#feed1")
+    p.click("#toggle1")
+    wait_live(p)
+    assert "図書室" in p.inner_text("#feed1")
+    assert "既読" in p.inner_text("#feed0 .bubble:last-child")
+
+
+def after_replay(p):
+    p.set_viewport_size({"width": 1024, "height": 768})
+    p.click("#reset")
+    p.click("#modes button:nth-child(2)")
+    p.select_option("#speed", "35")
+    send(p, 0, "巻き戻し")
+    p.click("#start")
+    width = p.locator("#seek").bounding_box()["width"]
+    p.locator("#seek").press("End")
+    assert p.inner_text("#position") == "36 / 36"
+    assert p.evaluate("document.body.scrollWidth") == 1024
+    send(p, 1, "続きの投稿")
+    wait_live(p)
+    assert "続きの投稿" in p.inner_text("#feed0")
+    assert "既読" in p.inner_text("#feed1 .bubble:last-child")
+    assert abs(p.locator("#seek").bounding_box()["width"] - width) < 1
+    p.set_viewport_size({"width": 1366, "height": 768})
+
+
+def manual(p):
+    p.click("#reset")
+    p.click("#modes button:last-child")
+    p.select_option("#auto1", "manual")
+    send(p, 0, "手動テスト")
+    wait_live(p)
+    assert "手動テスト" not in p.inner_text("#feed1")
+    p.click("#reload1")
+    wait_live(p)
+    assert "既読" in p.inner_text("#feed0 .bubble:last-child")
+    p.uncheck("#autoReceipt")
+    p.select_option("#auto1", "push")
+    send(p, 0, "未読テスト")
+    wait_live(p)
+    assert "未読テスト" in p.inner_text("#feed1")
+    assert "未読" in p.inner_text("#feed0 .bubble:last-child")
+    p.click("#read1")
+    wait_live(p)
+    assert "既読" in p.inner_text("#feed0 .bubble:last-child")
+    p.select_option("#auto1", label="3秒")
+    send(p, 0, "定期取得テスト")
+    p.wait_for_selector('#feed1 :text("定期取得テスト")')
+    p.click("#modes button:first-child")
+    assert p.input_value("#auto1") == "push"
+    assert p.is_checked("#autoReceipt")
 
 
 def retry_flow(p):
@@ -48,6 +141,7 @@ def retry_flow(p):
     p.click("#form0 button")
     p.wait_for_selector('#note0:text("応答なし")')
     assert "再送テスト" not in p.inner_text("#feed0")
+    wait_live(p)
     p.select_option("#fault", label="正常")
     p.check("#dedupe")
     p.click("#retry0")
@@ -87,8 +181,8 @@ def notebook(p):
 def shopping(p):
     p.set_viewport_size({"width": 1024, "height": 768})
     p.select_option("#service", index=1)
-    p.select_option("#speed", "70")
     p.click("#modes button:last-child")
+    p.select_option("#speed", "70")
     for first in [0, 1]:
         p.click("#reset")
         p.select_option("#sequence", index=first)
@@ -121,7 +215,7 @@ def main():
         p.on("request", lambda req: None if req.url.startswith(url) else errors.append(req.url))
         p.set_default_timeout(6000)
         p.goto(url)
-        for check in [message_flow, retry_flow, notebook, shopping]:
+        for check in [message_flow, closed_chat, after_replay, manual, retry_flow, notebook, shopping]:
             check(p)
             assert not errors, errors
             print(check.__name__, "OK")
