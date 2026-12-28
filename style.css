@@ -27,7 +27,6 @@ button,
 .person,
 form,
 .bubble,
-.node,
 summary {
   display: flex;
   align-items: center;
@@ -324,30 +323,11 @@ input {
   padding: 8px 16px;
   color: var(--muted);
 }
-.node {
-  position: absolute;
-  top: 33%;
-  transform: translateY(-50%);
-  flex-direction: column;
-  height: auto;
-  padding: 0;
-  border: none;
-  background: #f3f6fa;
-  gap: 2px;
-  font-size: 15px;
-}
-.node.db {
-  top: 72%;
-}
-.node.active {
-  color: var(--green);
-  filter: drop-shadow(0 0 7px #67ddcc);
-}
 .wire {
   position: absolute;
   left: 0;
-  top: 29%;
-  width: calc(50% - 54px);
+  top: calc(50% - 49px);
+  width: calc((100% - var(--box-width)) / 2);
   height: 28px;
   border-top: 2px solid #008d81;
   border-bottom: 2px dashed #dc781f;
@@ -395,12 +375,6 @@ input {
   to {
     left: calc(100% - 22px);
   }
-}
-.link {
-  position: absolute;
-  top: 49%;
-  color: #52708c;
-  font-size: 23px;
 }
 .panel,
 #lab {
@@ -793,12 +767,6 @@ main > .bar {
   article form {
     padding-block: 8px;
   }
-  .node.db {
-    top: 70%;
-  }
-  .node:not(.db) {
-    top: 31%;
-  }
   #overview > div {
     padding-block: 6px;
   }
@@ -1126,12 +1094,6 @@ main > .bar {
   }
   #timeline {
     padding-block: 5px;
-  }
-  #map .node svg {
-    height: 66px;
-  }
-  .link {
-    top: 47%;
   }
 }
 @media (max-width: 850px) {
@@ -1593,5 +1555,562 @@ article.working {
   }
   #tripNext {
     margin-left: auto;
+  }
+}
+
+/* One server contains both the running program and the shared table. */
+#map {
+  --box-width: min(72%, 230px);
+}
+.serverBox {
+  width: var(--box-width, 100%);
+  border: 2px solid #85b9bc;
+  border-radius: 17px;
+  background: #e0f2f1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  text-align: center;
+  line-height: 1.4;
+  color: #164656;
+  box-shadow: 0 4px 9px #1745540a;
+}
+.serverBox svg {
+  width: 28px;
+}
+.hostLabel,
+.store b,
+.program span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+.hostLabel {
+  font-size: 16px;
+}
+.hostLabel svg {
+  width: 38px;
+}
+.program,
+.store {
+  font-size: 14px;
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  height: auto;
+  padding: 11px 4px;
+  justify-content: stretch;
+  background: white;
+  border: 1px solid #bedada;
+  border-radius: 10px;
+}
+.program i {
+  font: 600 12px sans-serif;
+  padding: 6px 3px;
+  border-radius: 5px;
+  background: #edf5f7;
+}
+.program i.lit,
+.store.lit {
+  background: #fff2be;
+  color: #734207;
+  box-shadow: inset 0 0 0 2px #e8ab38;
+}
+.store b span {
+  font-size: 11px;
+  color: #546b7e;
+}
+.store > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.store > span:last-child {
+  font-weight: bold;
+}
+.group #map .serverBox {
+  width: auto;
+  flex-direction: row;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 12px;
+}
+.group #map .program span,
+.group #map .store span,
+.group #map .store svg {
+  display: none;
+}
+.group #map .program,
+.group #map .store {
+  padding: 5px 9px;
+  height: 32px;
+}
+.group #map .program:has(.lit) {
+  background: #fff2be;
+}
+.group #map .hostLabel {
+  font-size: 14px;
+}
+.group #map .hostLabel svg {
+  width: 26px;
+}
+#pathOpen {
+  color: #00695f;
+  border-color: #98cfc7;
+}
+@media (min-width: 851px) and (max-width: 1150px) {
+  body:not(.simple) .tag {
+    display: none;
+  }
+  #pathOpen {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+}
+@media (min-width: 851px) and (max-width: 960px) {
+  .controls {
+    gap: 4px;
+  }
+  .controls > * {
+    padding-inline: 5px;
+  }
+  .service {
+    gap: 1px;
+  }
+  .service select {
+    font-size: 16px;
+  }
+  #map {
+    --box-width: 77%;
+  }
+  .program i {
+    font-size: 11px;
+  }
+}
+
+/* Access-network close-up, using the very same frame as the main view. */
+#pathDialog {
+  width: min(1080px, 97vw);
+  color: inherit;
+  padding: 22px;
+  line-height: 1.5;
+}
+#pathScene {
+  max-width: 240px;
+  font-size: 13px;
+}
+#pathSource {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #50647b;
+}
+#pathDialog .tripTitle {
+  gap: 18px;
+  margin-bottom: 16px;
+}
+#pathCaption {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 12px;
+  align-items: center;
+  background: #153a4c;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 14px 14px 0 0;
+  font-size: 16px;
+  min-height: 68px;
+}
+#pathPlace {
+  color: #98f3dd;
+}
+#pathGraph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 134px 9% 216px;
+  align-items: center;
+  border-inline: 1px solid var(--line);
+  padding: 10px 16px;
+  background: radial-gradient(#dce5ee 1px, transparent 1px) center/16px 16px
+    #f5f8fb;
+}
+.lane {
+  display: grid;
+  align-items: center;
+  text-align: center;
+  grid-template-columns: 114px 1fr 100px 1.6fr;
+  color: #50667b;
+  font-weight: bold;
+  font-size: 13px;
+  min-height: 150px;
+}
+.lane + .lane {
+  border-top: 1px dashed #cdd9e4;
+}
+.lane svg {
+  width: 59px;
+  margin: auto;
+  display: block;
+}
+.phone {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  color: #265ab6;
+  background: #fff;
+  border: 1px solid #cddaea;
+  padding: 8px 3px;
+  border-radius: 12px;
+}
+.lane:nth-child(2) .phone {
+  color: #7043b8;
+}
+.lane:nth-child(3) .phone {
+  color: #007865;
+}
+.phone svg {
+  width: 44px;
+}
+.phone select {
+  font-size: 13px;
+  height: 31px;
+  padding-inline: 4px;
+  width: 100%;
+  color: inherit;
+}
+.access,
+.world {
+  display: grid;
+  gap: 4px;
+  background: #f5f8fb;
+  padding: 9px 2px;
+  border-radius: 12px;
+}
+.world {
+  align-self: stretch;
+  align-content: center;
+  justify-items: center;
+  margin: 18px 0;
+  background: #def0fb;
+  color: #265878;
+  text-align: center;
+  font-weight: bold;
+  font-size: 14px;
+  border: 1px solid #beddef;
+}
+.world svg {
+  width: 68px;
+  margin-bottom: 6px;
+}
+.hop.finalLeg {
+  padding-bottom: 0;
+}
+.hop {
+  position: relative;
+  font-size: 12px;
+  padding-bottom: 9px;
+  color: #50667b;
+  line-height: 1.3;
+}
+.hop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-top: 2px solid #a1b4c2;
+}
+.radio::before {
+  border-top-style: dashed;
+}
+.sending {
+  --way: #00796e;
+}
+.returning {
+  --way: #b35413;
+}
+:is(.sending, .returning) .phone {
+  box-shadow: 0 0 0 2px var(--way);
+}
+:is(.sending, .returning) .hop {
+  color: var(--way);
+}
+:is(.sending, .returning) .hop::before {
+  border-color: currentColor;
+  border-width: 3px;
+}
+:is(.sending, .returning) .hop::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-left: 10px solid currentColor;
+  border-right: 0;
+}
+.returning .hop::after {
+  right: auto;
+  left: 0;
+  transform: rotate(180deg);
+}
+#pathStory {
+  padding: 12px 8px;
+  font-weight: bold;
+  color: #0a605c;
+  background: #dcf4ef;
+  text-align: center;
+  font-size: 16px;
+  border-radius: 0 0 14px 14px;
+}
+#pathControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 15px;
+  flex-wrap: wrap;
+}
+#pathIndex {
+  font-variant-numeric: tabular-nums;
+  min-width: 95px;
+  text-align: center;
+}
+#pathNext {
+  background: #00796d;
+  color: white;
+}
+#pathPlay {
+  width: 96px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hop i {
+    position: absolute;
+    height: 12px;
+    width: 12px;
+    bottom: -5px;
+    left: 0;
+    border: 2px solid white;
+    background: var(--way);
+    border-radius: 50%;
+    opacity: 0;
+    animation: cross-link 0.65s linear;
+  }
+  .sending .provider i,
+  .returning .provider i {
+    animation-delay: 0.65s;
+  }
+  .sending .finalLeg i,
+  .returning .radio i {
+    animation-delay: 1.3s;
+  }
+  .returning i {
+    animation-direction: reverse;
+  }
+  @keyframes cross-link {
+    0% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      left: calc(100% - 12px);
+    }
+  }
+}
+@media (max-width: 900px) {
+  #pathDialog {
+    padding: 12px;
+  }
+  #pathGraph {
+    grid-template-columns: 1fr 105px 6% 186px;
+    padding: 6px 8px;
+  }
+  .lane {
+    grid-template-columns: 98px 1fr 80px 1.5fr;
+    font-size: 11px;
+  }
+  .hop {
+    font-size: 11px;
+  }
+  .world {
+    font-size: 12px;
+  }
+  .phone select {
+    font-size: 12px;
+  }
+  #pathServer .program i {
+    font-size: 10px;
+  }
+  #pathServer .store b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 730px) {
+  #pathGraph {
+    grid-template-columns: 1fr 70px;
+    padding: 6px 4px;
+  }
+  .access {
+    padding-inline: 0;
+  }
+  .world {
+    font-size: 9px;
+    margin: 0 0 2px;
+    padding-inline: 0;
+  }
+  .world svg {
+    width: 40px;
+  }
+  #pathBridge {
+    grid-column: 2;
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    height: 27px;
+    width: 28px;
+    transform: rotate(90deg);
+  }
+  #pathBridge .finalLeg {
+    width: 100%;
+  }
+  #pathServer {
+    grid-column: 1/-1;
+  }
+  #pathServer .serverBox {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1.2fr;
+    padding: 5px;
+    align-items: center;
+    gap: 4px;
+  }
+  #pathServer .hostLabel {
+    font-size: 12px;
+    display: grid;
+    gap: 0;
+  }
+  #pathServer .program,
+  #pathServer .store {
+    font-size: 11px;
+    padding: 6px 1px;
+    gap: 4px;
+  }
+  #pathServer .program span {
+    gap: 0;
+  }
+  #pathServer .program i {
+    padding: 3px 1px;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  #pathServer .program i:not(.lit) {
+    display: none;
+  }
+  #pathServer .program span:not(:has(.lit)) {
+    display: none;
+  }
+  #pathServer .store b span,
+  #pathServer .store svg,
+  #pathServer .store > span:nth-child(2):not(:last-child) {
+    display: none;
+  }
+  #pathServer .store > span {
+    font-size: 10px;
+  }
+  #pathDialog .tripTitle {
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  #pathSource {
+    order: 3;
+    font-size: 12px;
+    flex-basis: 20%;
+  }
+  #pathScene {
+    order: 4;
+    width: 51%;
+    font-size: 11px;
+    padding: 0 3px;
+    height: 29px;
+  }
+  #pathDialog .tripTitle h2 {
+    flex-basis: calc(100% - 110px);
+  }
+  #pathCaption {
+    grid-template-columns: 1fr;
+    gap: 3px;
+    align-content: center;
+    min-height: 96px;
+    font-size: 14px;
+    padding: 6px 8px;
+  }
+  .lane {
+    grid-template-columns: 80px 1fr 66px 1.2fr;
+    min-height: 110px;
+    font-size: 10px;
+  }
+  .lane svg {
+    width: 34px;
+  }
+  .provider {
+    overflow-wrap: anywhere;
+  }
+  .phone select,
+  .hop {
+    font-size: 10px;
+  }
+  .phone select {
+    padding: 0;
+    height: 26px;
+  }
+  .phone {
+    padding: 4px 1px;
+  }
+  #pathStory {
+    font-size: 12px;
+    min-height: 60px;
+  }
+  #pathControls {
+    gap: 4px;
+    margin-top: 10px;
+  }
+  #pathIndex {
+    min-width: 65px;
+    font-size: 11px;
+  }
+  #pathControls button {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  #pathPlay {
+    width: auto;
+  }
+}
+
+@media (max-height: 820px) and (min-width: 731px) {
+  #pathLanes:has(.lane:nth-child(3)) .lane {
+    min-height: 126px;
+  }
+}
+@media (max-width: 365px) {
+  #pathDialog {
+    padding: 8px;
+  }
+  #pathGraph {
+    grid-template-columns: 1fr 60px;
+  }
+  .lane {
+    grid-template-columns: 74px 1fr 52px 1.3fr;
+  }
+  #pathDialog h2 {
+    font-size: 15px;
+  }
+  #pathDialog .tripTitle button {
+    padding-inline: 6px;
   }
 }

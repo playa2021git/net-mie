@@ -45,6 +45,7 @@
           </select>
         </div>
         <span class="tag">仮想通信 ・ 一例</span>
+        <button id="pathOpen" aria-haspopup="dialog">通信の道のり</button>
         <button id="explore">今のやりとりを解剖 →</button>
         <div class="controls">
           <button id="start" title="先頭で停止">先頭</button>
@@ -103,6 +104,35 @@
         <div id="content"></div>
       </section>
     </main>
+    <dialog id="pathDialog" aria-labelledby="pathTitle">
+      <div class="tripTitle">
+        <h2 id="pathTitle">どうやって届く？</h2>
+        <span id="pathSource"></span>
+        <select id="pathScene" aria-label="場面を選ぶ"></select>
+        <form method="dialog"><button>元の画面へ</button></form>
+      </div>
+      <div id="pathCaption" role="status" aria-atomic="true">
+        <b id="pathPlace"></b><span id="pathReason"></span>
+      </div>
+      <div id="pathGraph">
+        <div id="pathLanes"></div>
+        <div id="internet" class="world"></div>
+        <div id="pathBridge"><div class="hop finalLeg"></div></div>
+        <div id="pathServer"></div>
+      </div>
+      <div id="pathStory"></div>
+      <div id="pathControls">
+        <button id="pathStart">最初へ</button>
+        <button id="pathPrev">前へ</button>
+        <output id="pathIndex"></output>
+        <button id="pathNext">次へ</button>
+        <button id="pathPlay">自動再生</button>
+      </div>
+      <p class="tripNote">
+        端末ごとに接続を切り替えて比べよう。Wi-Fi は家のルーターまで、4G・5G
+        は基地局までの無線通信です。図は経路の一例で、どの端末も同じインターネットにつながります。
+      </p>
+    </dialog>
     <dialog id="tunnel" aria-labelledby="trainTitle">
       <div class="tripTitle">
         <h2 id="trainTitle">新幹線でなぜ送信失敗？</h2>

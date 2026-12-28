@@ -307,6 +307,40 @@ def narration_and_tunnel(p):
     assert p.inner_text("#position") == "0 / 36"
 
 
+def network_path(p):
+    p.reload()
+    p.click("#pathOpen")
+    assert "お手本" in p.inner_text("#pathSource")
+    assert "家のWi-Fiルーター" in p.inner_text("#pathStory")
+    p.select_option("#pathLanes select", "4G")
+    assert "4Gの基地局" in p.inner_text("#pathStory")
+    p.click("#pathNext")
+    assert "おはよう" in p.inner_text("#pathServer .store.lit")
+    assert not p.locator(".lane.sending, .lane.returning").count()
+    p.select_option("#pathScene", label="5　B ・ 新着通知")
+    assert "サーバー → インターネット → 携帯会社の回線 → 5Gの基地局 → B" in p.inner_text("#pathStory")
+    assert "本文はまだ" in p.inner_text("#pathReason")
+    p.keyboard.press("Escape")
+    assert "おはよう" not in p.inner_text("#feed0")
+    send(p, 0, "到着したよ")
+    wait_live(p)
+    p.click("#explore")
+    p.click('#guide [data-frame="5"]')
+    assert "到着したよ" in p.inner_text("#map .serverBox #database.lit")
+    p.click("#pathOpen")
+    assert "到着したよ" in p.inner_text("#pathServer .store.lit")
+    p.click("#pathPrev")
+    assert "4Gの基地局" in p.inner_text("#pathStory")
+    p.click("#pathPlay")
+    p.wait_for_selector("#pathServer .store.lit")
+    p.click("#pathPlay")
+    p.keyboard.press("Escape")
+    assert p.inner_text("#position") == "5 / 36"
+    p.click("#end")
+    assert p.inner_text("#feed1").count("到着したよ") == 1
+    assert "片道 10 回" in p.inner_text("#counter")
+
+
 def main():
     handler = partial(SimpleHTTPRequestHandler, directory=Path(__file__).resolve().parents[1])
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
@@ -319,7 +353,7 @@ def main():
         p.on("request", lambda req: None if req.url.startswith(url) else errors.append(req.url))
         p.set_default_timeout(6000)
         p.goto(url)
-        for check in [message_flow, closed_chat, after_replay, manual, retry_flow, notebook, shopping, group_chat, narration_and_tunnel]:
+        for check in [message_flow, closed_chat, after_replay, manual, retry_flow, notebook, shopping, group_chat, narration_and_tunnel, network_path]:
             check(p)
             assert not errors, errors
             print(check.__name__, "OK")

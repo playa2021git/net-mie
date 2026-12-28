@@ -1,3 +1,4 @@
+import { serverBox, bindPath } from "./network.mjs";
 import { readingPoints, summary } from "./explanation.mjs";
 import { bindTunnel } from "./tunnel.mjs";
 import { record, transferKind } from "./flow.mjs";
@@ -33,8 +34,6 @@ const icon = (k, n = 18) =>
   `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
 const avatar = (i) =>
   `<svg class="avatar" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="${i ? "#e8ddff" : "#daeaff"}"/><path fill="${i ? "#8054c9" : "#3979cc"}" d="M7 35q13-20 26 0q-13 10-26 0"/><circle cx="20" cy="19" r="12" fill="#ffdaad"/><path fill="#42374a" d="${i ? "M6 28Q2 4 20 4T34 28H30V17L18 11L10 18V28Z" : "M7 19Q3 4 18 5L25 2L24 5Q36 6 32 19L26 12L13 16L15 12Z"}"/><path stroke="#3d3642" stroke-width="2" stroke-linecap="round" fill="none" d="M15 19v1m10-1v1m-8 4q3 3 6 0"/></svg>`;
-const server = `<svg width="100" height="84" viewBox="0 0 100 84"><ellipse cx="50" cy="73" rx="44" ry="8" fill="#d2e4ec"/><path d="M10 19L29 6H75L90 19" fill="#a1ede2"/>${[57, 37, 17].map((y) => `<g transform="translate(10 ${y})"><rect width="80" height="19" rx="5" fill="#16445c"/><rect width="64" height="18" rx="5" fill="#137e82"/><path d="M8 9h25" stroke="#7beada" stroke-width="3"/><circle cx="53" cy="9" r="3" fill="#aaffbe"/></g>`).join("")}</svg>`;
-const disk = `<svg width="86" height="72" viewBox="0 0 86 72"><ellipse cx="43" cy="65" rx="40" ry="6" fill="#dae2ee"/>${[42, 26, 10].map((y) => `<g transform="translate(43 ${y})"><path d="M-33 0v14a33 10 0 0 0 66 0V0" fill="#526fbe"/><ellipse rx="33" ry="10" fill="#aac6ff"/><circle cx="-20" cy="14" r="2" fill="white"/></g>`).join("")}</svg>`;
 let recordings = [],
   selected = 0,
   cursor = 0;
@@ -621,8 +620,8 @@ function overview() {
       letter(i) + " の画面",
       clientState(c, i),
     ]);
-    const server = ["サーバー", event ? serverState(event) : "待機中"];
-    const db = ["共有表", state(snapshot.db)];
+    const server = ["サーバーの処理", event ? serverState(event) : "待機中"];
+    const db = ["中の共有表", state(snapshot.db)];
     return group()
       ? [...clients, server, db]
       : [clients[0], server, db, clients[1]];
@@ -652,32 +651,37 @@ function serverState(j) {
 function map() {
   overview();
   const s = last?.s;
+  const packet = transferKind(last)
+    ? `<span class="packet ${s === 6 ? "return" : ""}" style="--duration:${duration()}ms">${icon("mail")}</span>`
+    : "";
+  const state = view();
+  const host = serverBox(state, last, true);
+  const detail = last
+    ? (last.local
+        ? "操作"
+        : last.push
+          ? "通知"
+          : last.action + " " + (s + 1) + "/8") +
+      "　" +
+      letter(last.i) +
+      " ・ " +
+      last.label
+    : "通信待機中";
   if (group()) {
-    const active = last ? letter(last.i) + " " + names[last.i] : "端末 A・B・C";
-    const moving = transferKind(last);
-    const route = moving ? (s === 1 ? "要求 →" : "← " + moving) : "";
-    const detail = last
-      ? last.local
-        ? last.label
-        : last.action + " ・ " + last.label
-      : "通信待機中";
     $("map").innerHTML =
-      `<b>${active}</b><div class="route">${route}${moving ? `<span class="packet ${s === 6 ? "return" : ""}" style="--duration:${duration()}ms">${icon("mail")}</span>` : ""}</div>
-   <button id="server">${icon("laptop")}サーバー</button>↔<button id="database">${icon("db")}共有表</button>
-   <b class="progress">${detail}</b>`;
-  } else
+      `<b>${last ? letter(last.i) + " " + names[last.i] : "端末 A・B・C"}</b>
+    <div class="route">${packet ? (s === 1 ? "要求 →" : "← " + transferKind(last)) : ""}${packet}</div>
+    ${host}<b class="progress">${detail}</b>`;
+  } else {
     $("map").innerHTML =
-      `<div class="legend"><span><i></i>リクエスト</span><span><i class="back"></i>レスポンス</span></div>
- ${[0, 1].map((i) => `<div class="wire ${i ? "r" : ""}">${last?.i === i && [1, 6].includes(s) ? `<span class="packet ${s === 6 ? "return" : ""}" style="--duration:${duration()}ms">${icon("mail")}</span>` : ""}</div>`).join("")}
- <button class="node ${[2, 3, 5].includes(s) ? "active" : ""}" id="server">${server}サーバー<small>198.51.100.1</small></button><div class="link">↑ ↓</div>
- <button class="node db ${s === 4 ? "active" : ""}" id="database">${disk}データベース</button>
- <div class="status">${last ? (last.push ? "通知" : last.local ? "操作" : last.action + " " + (s + 1) + "/8") + "　" + letter(last.i) + " ・ " + last.label : "●　通信待機中"}</div>`;
+      `<div class="legend"><span><i></i>お願い</span><span><i class="back"></i>返事・通知</span></div>
+     ${[0, 1].map((i) => `<div class="wire ${i ? "r" : ""}">${last?.i === i ? packet : ""}</div>`).join("")}
+     ${host}<div class="status">${detail}</div>`;
+  }
   $("server").onclick = () =>
-    modal(
-      "<h2>サーバーの仕事</h2>要求を受け取り、ログインと入力を確認 → 共有データの検索・記録 → 結果を返信。<p>現在の処理　" +
-        (last?.label || "待機中") +
-        "</p>",
-    );
+    modal(`<h2>サーバーの中では？</h2><p>プログラムが端末からのお願いを受け取り、内容を確かめます。必要なデータを共有表に書いたり、読み出したりして返事を作ります。</p>
+    <p>この模型では、プログラムと共有表をまとめてサーバーとして描いています。実際には何台ものコンピューターで仕事を分けることもあります。</p>
+    <p>現在の処理　${last?.label || "待機中"}</p>`);
   $("database").onclick = () => {
     tab = 1;
     panel();
@@ -866,20 +870,29 @@ for (const id of ["reset", "step", "help"])
 $("help").onclick = () =>
   modal(`<h2>送った投稿はどこにある？</h2>
  <p>体験で「おはよう」と送ってみよう。相手のトークを閉じたままだとどうなる？ 個人情報は書かないでください。</p>
+ <b>通信の道のり</b><p>家のWi-Fiと外出先の4G・5Gを切り替え、同じ通信がどこを通るか比べよう。操作前はお手本を表示します。解剖で止めて開くと、そのコマから見られます。経路を切り替えても投稿は増えません。</p>
  <b>3人トーク</b><p>左上のサービスを「3人トーク」に切り替えると3人で会話できます。送信者には既読の人数を表示します。共有表では、模型の中で誰が既読通知を送ったか確認できます。</p>
  <b>解剖</b><p>体験から解剖に移ると直前の操作を再生します。上の解説欄で「ここで止める」か「最初から読む」を押すと、解説ごとに進めたり戻したりできます。速度を「じっくり」にすると解説を自動で送ります。1コマずつの操作もできます。最新12操作を選べます。再生しても投稿は増えません。「最新へ」で操作に戻れます。</p>
  <b>実験条件</b><p>通知による自動取得・手動更新・定期取得を端末ごとに選べます。既読の自動通知を外すと自分で通知できます。実験を離れると条件は通常に戻り、記録は残ります。</p>
  <b>実験</b><p>応答消失で投稿したら、正常に戻し、同じ受付番号で再送しよう。二重保存を防ぐ設定だと何が変わる？ 新規送信には新しい番号が付きます。ログインのチェックは認証済みの状態を表します。</p>
  <b>ショッピング</b><p>実験で両方のカートにノートを追加し、到着順を選んで注文。並列処理は省いています。共有表の定価、在庫、割引を変更し、端末で更新して比較できます。検索で隠れた商品もカートに残ります。</p>
- <b>この模型の範囲</b><p>端末とサーバーの処理をブラウザ内で再現します。実際の経路にはパケットの宛先を見て次の転送先を決めるルーターなどがあります。図では中継を省略しています。ログは最新300段階、通信量はJSON本文だけです。</p>
+ <b>この模型の範囲</b><p>端末とサーバーの処理をブラウザ内で再現します。実際の経路にはパケットの宛先を見て次の転送先を決めるルーターなどがあります。解剖では経路を省き、「通信の道のり」で一部の中継を表示します。ログは最新300段階、通信量はJSON本文だけです。</p>
  <p>リセットとサービス切替で通信と実験データが消えます。ノートは別に消去してください。</p>`);
-bindTunnel(() => {
+function suspend() {
   const wasPlaying = !paused;
   pause();
   return () => {
     if (wasPlaying) resume();
   };
-});
+}
+bindTunnel(suspend);
+bindPath(suspend, () => ({
+  frames: frames(),
+  cursor,
+  title: recordings[selected]?.title,
+  shop: sim.shop,
+  members: sim.clients.length,
+}));
 let continueLesson = false;
 $("lesson").addEventListener("click", () => {
   continueLesson = !paused;
