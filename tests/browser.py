@@ -312,13 +312,13 @@ def network_path(p):
     p.click("#pathOpen")
     assert "お手本" in p.inner_text("#pathSource")
     assert "家のWi-Fiルーター" in p.inner_text("#pathStory")
-    p.select_option("#pathLanes select", "4G")
-    assert "4Gの基地局" in p.inner_text("#pathStory")
+    p.select_option("#pathLanes .phone select", "4G・5G")
+    assert "4G・5Gの基地局" in p.inner_text("#pathStory")
     p.click("#pathNext")
     assert "おはよう" in p.inner_text("#pathServer .store.lit")
     assert not p.locator(".lane.sending, .lane.returning").count()
     p.select_option("#pathScene", label="5　B ・ 新着通知")
-    assert "サーバー → インターネット → 携帯会社の回線 → 5Gの基地局 → B" in p.inner_text("#pathStory")
+    assert "サーバー → インターネット → 携帯会社の回線 → 4G・5Gの基地局 → B" in p.inner_text("#pathStory")
     assert "本文はまだ" in p.inner_text("#pathReason")
     p.keyboard.press("Escape")
     assert "おはよう" not in p.inner_text("#feed0")
@@ -330,7 +330,7 @@ def network_path(p):
     p.click("#pathOpen")
     assert "到着したよ" in p.inner_text("#pathServer .store.lit")
     p.click("#pathPrev")
-    assert "4Gの基地局" in p.inner_text("#pathStory")
+    assert "4G・5Gの基地局" in p.inner_text("#pathStory")
     p.click("#pathPlay")
     p.wait_for_selector("#pathServer .store.lit")
     p.click("#pathPlay")
@@ -339,6 +339,107 @@ def network_path(p):
     p.click("#end")
     assert p.inner_text("#feed1").count("到着したよ") == 1
     assert "片道 10 回" in p.inner_text("#counter")
+
+
+def outages(p):
+    p.reload()
+    p.set_viewport_size({"width":1024,"height":768})
+    p.click("#pathOpen")
+    initial=p.inner_text("#pathStory")
+    a=".lane:first-child "
+    b=".lane:nth-child(2) "
+    assert p.locator(a+".phone select option").count()==2
+    p.click(b+".radio")
+    assert p.is_visible("#trialSend")
+    assert p.is_hidden("#pathControls")
+    p.click("#trialSend")
+    assert "送信済み・未読" in p.inner_text("#pathStory")
+    assert "保存 1 件" in p.inner_text("#pathStory")
+    assert "B 未受信" in p.inner_text("#pathStory")
+    p.click(b+".radio")
+    assert "B 受信済み" in p.inner_text("#pathStory")
+    assert "既読" in p.inner_text("#pathStory")
+    p.click("#trialReset")
+    p.click(a+".provider")
+    p.click("#trialSend")
+    assert "Wi-Fi は接続中" in p.inner_text("#pathReason")
+    assert "保存 0 件" in p.inner_text("#pathStory")
+    assert p.inner_text(a+".webCheck") == "別サイト 不可"
+    p.click(a+".provider")
+    assert "保存 0 件" in p.inner_text("#pathStory")
+    p.click("#pathServer")
+    p.click("#trialSend")
+    assert "サーバーが停止中" in p.inner_text("#pathReason")
+    assert p.inner_text(a+".webCheck") == "別サイト 可"
+    p.click("#pathServer")
+    p.click("#pathBridge button")
+    p.click("#trialSend")
+    assert "経路が切断中" in p.inner_text("#pathReason")
+    p.click("#trialRestore")
+    p.click(a+".handset")
+    p.click("#trialSend")
+    assert "OFF" in p.inner_text("#pathReason")
+    p.select_option(a+".phone select", "4G・5G")
+    p.click("#trialSend")
+    assert "B 受信済み" in p.inner_text("#pathStory")
+    p.click("#trialToggle")
+    assert p.inner_text("#pathStory")==initial
+    p.keyboard.press("Escape")
+    assert "おはよう" not in p.inner_text("#feed1")
+    p.select_option("#service",index=2)
+    p.click("#pathOpen")
+    p.click("#trialToggle")
+    p.select_option("#trialSender","2")
+    p.select_option(a+".deviceState",label="再起動中")
+    p.click("#trialSend")
+    assert "C 送信済み・既読1" in p.inner_text("#pathStory")
+    assert "A 未受信" in p.inner_text("#pathStory")
+    p.click(a+".power")
+    assert "C 送信済み・既読2" in p.inner_text("#pathStory")
+    assert "保存 1 件" in p.inner_text("#pathStory")
+    p.keyboard.press("Escape")
+
+
+def isolated_faults(p):
+    p.reload()
+    p.click("#pathOpen")
+    row = ".lane:nth-child(2) "
+    p.select_option(row + ".phone select", "Wi-Fi")
+    p.click("#trialToggle")
+
+    def fault_marks():
+        return p.locator(row + "button").evaluate_all("""buttons => buttons
+            .filter(b => getComputedStyle(b, '::after').content.includes('×'))
+            .map(b => b.dataset.part)""")
+
+    for state in ["再起動中", "故障中", "電源OFF"]:
+        p.select_option(row + ".deviceState", label=state)
+        assert fault_marks() == ["device"]
+        assert p.inner_text(row + ".radio").splitlines() == ["Wi-Fi ON", "未接続"]
+        assert p.inner_text(row + ".provider").splitlines() == ["固定回線", "正常"]
+        assert p.inner_text(row + ".webCheck") == "別サイト 不可"
+        for control in [".handset", ".radio", ".provider"]:
+            assert p.get_attribute(row + control, "aria-pressed") == "false"
+    p.click("#trialSend")
+    assert "B 未受信" in p.inner_text("#pathStory")
+    p.click(row + ".provider")
+    assert fault_marks() == ["device", "provider"]
+    p.select_option(row + ".deviceState", label="稼働中")
+    assert fault_marks() == ["provider"]
+    assert p.inner_text(row + ".radio").splitlines() == ["Wi-Fi ON", "接続中"]
+    assert "B 未受信" in p.inner_text("#pathStory")
+    p.click(row + ".provider")
+    assert fault_marks() == []
+    assert "B 受信済み" in p.inner_text("#pathStory")
+    p.click(row + ".handset")
+    assert fault_marks() == ["radio"]
+    assert "正常" in p.inner_text(row + ".provider")
+    p.select_option(row + ".phone select", "4G・5G")
+    p.click(row + ".power")
+    assert fault_marks() == ["device"]
+    assert "正常" in p.inner_text(row + ".provider")
+    assert "未接続" in p.inner_text(row + ".radio")
+    p.keyboard.press("Escape")
 
 
 def main():
@@ -353,7 +454,7 @@ def main():
         p.on("request", lambda req: None if req.url.startswith(url) else errors.append(req.url))
         p.set_default_timeout(6000)
         p.goto(url)
-        for check in [message_flow, closed_chat, after_replay, manual, retry_flow, notebook, shopping, group_chat, narration_and_tunnel, network_path]:
+        for check in [message_flow, closed_chat, after_replay, manual, retry_flow, notebook, shopping, group_chat, narration_and_tunnel, network_path, outages, isolated_faults]:
             check(p)
             assert not errors, errors
             print(check.__name__, "OK")

@@ -1,3 +1,4 @@
+import { connections, working, OutageTrial } from "./outage.mjs";
 import { Simulation, names } from "./sim.mjs";
 import { record, transferKind } from "./flow.mjs";
 import { explain } from "./explanation.mjs";
@@ -39,16 +40,20 @@ export function serverBox(frame, event, interactive = false) {
   const latest = frame.db.at(-1);
   const info = frame.shop
     ? "商品 " + frame.db.length + " 件 ・ 注文 " + frame.orders.length + " 件"
-    : frame.db.length +
-      " 件 ・ " +
-      (latest.readBy.length
-        ? "既読 " +
-          (frame.clients.length === 3 ? latest.readBy.length + "人" : "")
-        : "未読");
+    : !latest
+      ? "0 件"
+      : frame.db.length +
+        " 件 ・ " +
+        (latest.readBy.length
+          ? "既読 " +
+            (frame.clients.length === 3 ? latest.readBy.length + "人" : "")
+          : "未読");
   const row = frame.shop
     ? info
-    : "最新　" +
-      (latest.text.length > 9 ? latest.text.slice(0, 9) + "…" : latest.text);
+    : !latest
+      ? "投稿なし"
+      : "最新　" +
+        (latest.text.length > 9 ? latest.text.slice(0, 9) + "…" : latest.text);
   const safe = row
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -65,14 +70,15 @@ export function serverBox(frame, event, interactive = false) {
   </section>`;
 }
 
-const connections = ["Wi-Fi", "4G", "5G"];
 const terminal = (i) => "ABC"[i];
 function lane(i) {
   return `<div class="lane">
-    <div class="phone">${picture("device")}<b>${terminal(i)}　${names[i]}</b>
-    <select aria-label="${terminal(i)} の接続方法">${connections.map((label, j) => `<option value="${label}">${j === 0 ? "家" : "外"}・${label}</option>`).join("")}</select></div>
-    <div class="hop radio"></div><div class="access"></div>
-    <div class="hop provider"></div>
+    <div class="phone"><button class="handset" data-part="radio" aria-label="${terminal(i)} のスマホの無線を切り替える">${picture("device")}<b>${terminal(i)}　${names[i]}</b></button>
+    <select aria-label="${terminal(i)} の接続方法">${connections.map((label, j) => `<option value="${label}">${j === 0 ? "家・Wi-Fi" : "4G・5G"}</option>`).join("")}</select><small class="webCheck"></small></div>
+    <button class="hop radio" data-part="radio" aria-label="${terminal(i)} の無線を切り替える"></button>
+    <div class="access"><button class="power" data-part="device" aria-label="${terminal(i)} のルーター・基地局の電源"></button>
+      <select class="deviceState" aria-label="${terminal(i)} の機器の状態">${[working, "再起動中", "故障中", "電源OFF"].map((v) => `<option>${v}</option>`).join("")}</select></div>
+    <button class="hop provider" data-part="provider" aria-label="${terminal(i)} の通信回線を切り替える"></button>
   </div>`;
 }
 
@@ -110,9 +116,193 @@ function pathText(e, network) {
 export function bindPath(suspend, getView) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("pathDialog");
-  const settings = ["Wi-Fi", "5G", "4G"];
+  const settings = [connections[0], connections[1], connections[1]];
   $("internet").innerHTML = picture("net") + "インターネット";
   let frames, stops, position, timer;
+  let trial = null;
+  const lanes = () => Array.from($("pathLanes").children);
+  function setMode(active) {
+    dialog.classList.toggle("testing", active);
+    for (const id of ["pathControls", "pathScene", "routeHint", "pathSource"])
+      $(id).hidden = active;
+    for (const id of ["trialControls", "trialHint"]) $(id).hidden = !active;
+    $("trialToggle").textContent = active ? "再生画面に戻る" : "障害を試す";
+    $("trialToggle").setAttribute("aria-pressed", String(active));
+    $("pathTitle").textContent = active ? "どこで切れた？" : "どうやって届く？";
+    if (!active) {
+      trial = null;
+      $("pathServer").removeAttribute("aria-pressed");
+      $("pathServer").classList.remove("off");
+      for (const b of dialog.querySelectorAll("[data-part], .finalLeg")) {
+        b.classList.remove("off", "unlinked");
+        b.removeAttribute("aria-pressed");
+      }
+      lanes().forEach(
+        (row, i) => (row.querySelector(".phone select").value = settings[i]),
+      );
+    }
+  }
+  function trialView() {
+    stop();
+    if (!trial) {
+      const origin =
+        frames.find((f) => f.event?.action === "送信")?.event.i ?? 0;
+      trial = new OutageTrial(settings.slice(0, lanes().length), origin);
+      $("trialSender").replaceChildren(
+        ...trial.sim.members.map((i) => new Option(terminal(i), i)),
+      );
+      $("trialSender").value = String(origin);
+      setMode(true);
+    }
+    return trial;
+  }
+  // Only a control’s own setting marks it as off. Reachability is a separate result.
+  function toggleState(button, off) {
+    button.classList.toggle("off", off);
+    button.setAttribute("aria-pressed", String(off));
+  }
+  // Trace the outgoing request only as far as the working links allow.
+  function traceRequest() {
+    const i = trial.sender,
+      link = trial.link(i),
+      row = lanes()[i];
+    const route = [];
+    if (link.local) route.push(row.querySelector(".radio"));
+    if (link.internet) route.push(row.querySelector(".provider"));
+    if (link.internet && trial.bridge)
+      route.push($("pathBridge").firstElementChild);
+    route.forEach((button, index) => {
+      const marker = document.createElement("i");
+      marker.style.animationDelay = index * 0.45 + "s";
+      button.append(marker);
+    });
+  }
+  function drawTrial() {
+    const [place, reason] = trial.describe();
+    $("pathPlace").textContent = place;
+    $("pathReason").textContent = reason;
+    $("pathBridge").className = "";
+    const bridge = $("pathBridge").firstElementChild;
+    bridge.textContent = trial.bridge ? "回線" : "回線切断";
+    toggleState(bridge, !trial.bridge);
+    toggleState($("pathServer"), !trial.server);
+    $("pathServer").innerHTML = serverBox(trial.sim, null);
+    $("pathServer").querySelector(".program").textContent = trial.server
+      ? "稼働中 ・ 押すと停止"
+      : "停止中 ・ 押すと復旧";
+    const results = [];
+    for (const [i, row] of lanes().entries()) {
+      row.className = "lane";
+      const network = trial.settings[i],
+        home = network === "Wi-Fi";
+      const link = trial.link(i),
+        path = trial.path(i);
+      const radio = row.querySelector(".radio"),
+        backhaul = row.querySelector(".provider"),
+        power = row.querySelector(".power");
+      radio.textContent = path.radio
+        ? network + " ON\n" + (link.local ? "接続中" : "未接続")
+        : network + " OFF";
+      toggleState(row.querySelector(".handset"), !path.radio);
+      toggleState(radio, !path.radio);
+      radio.classList.toggle("unlinked", path.radio && !link.local);
+      const down = path.device !== working;
+      power.innerHTML =
+        picture(home ? "home" : "cell") + (home ? "ルーター" : "基地局");
+      toggleState(power, down);
+      row.querySelector(".deviceState").value = path.device;
+      backhaul.textContent =
+        (home ? "固定回線" : "携帯会社の回線") +
+        (path.provider ? "\n正常" : " 切断");
+      toggleState(backhaul, !path.provider);
+      const check = row.querySelector(".webCheck");
+      check.textContent = link.internet ? "別サイト 可" : "別サイト 不可";
+      const outcome = trial.result(i);
+      results.push(terminal(i) + " " + outcome);
+      row.querySelector(".phone b").textContent = terminal(i) + " " + names[i];
+      row.querySelector(".phone select").value = network;
+    }
+    results.unshift(
+      results.splice(trial.sender, 1)[0],
+      "保存 " + trial.sim.db.length + " 件",
+    );
+    $("pathStory").textContent = results.join("　｜　");
+    $("trialSender").disabled = trial.attempted;
+    $("trialSend").disabled = !!trial.post;
+    $("trialSend").textContent = trial.post
+      ? "送信済み"
+      : trial.attempted
+        ? "もう一度送る"
+        : "「おはよう」を送る";
+    $("trialRestore").disabled =
+      trial.available &&
+      trial.sim.members.every((i) => trial.link(i).internet) &&
+      trial.paths.every((paths) =>
+        Object.values(paths).every(
+          (p) => p.radio && p.provider && p.device === working,
+        ),
+      );
+  }
+  // A click on the original diagram also starts the isolated experiment.
+  function change(update) {
+    const t = trialView();
+    update(t);
+    t.sync();
+    drawTrial();
+  }
+  $("trialToggle").onclick = () => {
+    if (trial) {
+      setMode(false);
+      jump(position);
+    } else {
+      trialView();
+      drawTrial();
+    }
+  };
+  $("trialSender").onchange = (e) =>
+    change((t) => {
+      t.sender = +e.target.value;
+    });
+  $("trialSend").onclick = () => {
+    trial.send();
+    drawTrial();
+    traceRequest();
+  };
+  $("trialReset").onclick = () => {
+    trial.clear();
+    drawTrial();
+  };
+  $("trialRestore").onclick = () => {
+    trial.restore();
+    drawTrial();
+  };
+  $("pathServer").onclick = () =>
+    change((t) => {
+      t.server = !t.server;
+    });
+  $("pathServer").onkeydown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      $("pathServer").click();
+    }
+  };
+  $("pathBridge").firstElementChild.onclick = () =>
+    change((t) => {
+      t.bridge = !t.bridge;
+    });
+  $("pathLanes").onclick = (e) => {
+    const button = e.target.closest("button[data-part]");
+    if (!button) return;
+    const i = lanes().indexOf(button.closest(".lane"));
+    const part = button.dataset.part;
+    change((t) => {
+      const path = t.path(i);
+      if (part === "device")
+        path.device = path.device === working ? "電源OFF" : working;
+      else path[part] = !path[part];
+    });
+  };
+
   function render() {
     const frame = frames[stops[position]];
     const e = frame.event;
@@ -126,14 +316,15 @@ export function bindPath(suspend, getView) {
     const direction = kind ? (e.s === 1 ? "sending" : "returning") : "";
     $("pathBridge").className = direction;
     const bridge = $("pathBridge").firstElementChild;
-    bridge.replaceChildren();
+    bridge.textContent = "回線";
     if (kind) bridge.append(document.createElement("i"));
     for (const [i, row] of Array.from($("pathLanes").children).entries()) {
       const home = settings[i] === "Wi-Fi";
       const active = kind && i === e.i;
       row.className = active ? "lane " + direction : "lane";
       row.querySelector(".radio").textContent = settings[i];
-      row.querySelector(".access").innerHTML =
+      row.querySelector(".phone b").textContent = terminal(i) + "　" + names[i];
+      row.querySelector(".power").innerHTML =
         picture(home ? "home" : "cell") + (home ? "家のルーター" : "基地局");
       row.querySelector(".provider").textContent = home
         ? "固定回線"
@@ -213,11 +404,20 @@ export function bindPath(suspend, getView) {
     $("pathLanes").innerHTML = frames[0].clients
       .map((_, i) => lane(i))
       .join("");
+    setMode(false);
     $("pathLanes")
-      .querySelectorAll("select")
+      .querySelectorAll(".phone select")
       .forEach((select, i) => {
+        lanes()[i].querySelector(".deviceState").onchange = (e) =>
+          change((t) => {
+            t.path(i).device = e.target.value;
+          });
         select.value = settings[i];
         select.onchange = () => {
+          if (trial)
+            return change((t) => {
+              t.settings[i] = select.value;
+            });
           settings[i] = select.value;
           jump(position);
         };
@@ -226,6 +426,7 @@ export function bindPath(suspend, getView) {
       "close",
       () => {
         stop();
+        setMode(false);
         restore();
       },
       { once: true },

@@ -345,3 +345,88 @@ test("Aへの返事だけが消えてもBの受信は成功する。再取得と
     shown: 1,
   });
 });
+
+import { OutageTrial, connections, working } from "./outage.mjs";
+test("Wi-Fi OFF・ルーター停止・固定回線断を区別し、未保存の投稿は復旧後に再送する", () => {
+  const trial = new OutageTrial(connections);
+  const a = trial.path(0);
+  a.radio = false;
+  assert.equal(trial.link(0).local, false);
+  trial.send();
+  assert.equal(trial.sim.db.length, 0);
+  a.radio = true;
+  for (const state of ["再起動中", "故障中", "電源OFF"]) {
+    a.device = state;
+    assert.ok(trial.cause(0).includes(state));
+    assert.equal(trial.link(0).local, false);
+    trial.send();
+    assert.equal(trial.sim.db.length, 0);
+  }
+  a.device = working;
+  a.provider = false;
+  assert.deepEqual(trial.link(0), {
+    local: true,
+    internet: false,
+    service: false,
+  });
+  trial.send();
+  trial.restore();
+  assert.equal(trial.sim.db.length, 0);
+  trial.send();
+  assert.equal(trial.sim.db.length, 1);
+  assert.equal(trial.post.read, true);
+});
+test("サーバー停止・サーバーへの回線断では全員が他サイトだけ開ける", () => {
+  for (const part of ["server", "bridge"]) {
+    const t = new OutageTrial(connections);
+    t[part] = false;
+    for (const i of [0, 1])
+      assert.deepEqual(t.link(i), {
+        local: true,
+        internet: true,
+        service: false,
+      });
+    t.send();
+    assert.equal(t.sim.db.length, 0);
+    assert.equal(
+      t.sim.logs[0].f,
+      part === "server" ? "サーバー停止" : "通信失敗",
+    );
+  }
+});
+test("相手の通信だけが途切れると未読のまま保存され、復旧時に同じ1件を取得する", () => {
+  for (const sender of [0, 1]) {
+    const t = new OutageTrial(connections, sender);
+    const receiver = 1 - sender;
+    t.path(receiver).provider = false;
+    t.send();
+    assert.equal(t.sim.db.length, 1);
+    assert.equal(t.result(sender), "送信済み・未読");
+    assert.equal(t.result(receiver), "未受信");
+    t.path(sender).radio = false;
+    t.path(receiver).provider = true;
+    t.sync();
+    assert.equal(t.result(receiver), "受信済み");
+    assert.equal(t.result(sender), "送信済み・未読");
+    assert.equal(t.post.read, true);
+    t.restore();
+    assert.equal(t.result(sender), "送信済み・既読");
+    t.send();
+    assert.equal(t.sim.db.length, 1);
+  }
+});
+test("3人のうち一人だけがオフライン。経路を切り替えて復旧し、元の回線の障害も保持", () => {
+  const t = new OutageTrial([...connections, "Wi-Fi"]);
+  t.path(2).device = "故障中";
+  t.send();
+  assert.equal(t.result(0), "送信済み・既読1");
+  assert.equal(t.result(1), "受信済み");
+  assert.equal(t.result(2), "未受信");
+  t.settings[2] = connections[1];
+  t.sync();
+  assert.equal(t.result(0), "送信済み・既読2");
+  t.settings[2] = "Wi-Fi";
+  assert.equal(t.link(2).service, false);
+  assert.equal(t.result(2), "受信済み");
+  assert.equal(t.sim.db.length, 1);
+});

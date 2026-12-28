@@ -109,6 +109,7 @@
         <h2 id="pathTitle">どうやって届く？</h2>
         <span id="pathSource"></span>
         <select id="pathScene" aria-label="場面を選ぶ"></select>
+        <button id="trialToggle" aria-pressed="false">障害を試す</button>
         <form method="dialog"><button>元の画面へ</button></form>
       </div>
       <div id="pathCaption" role="status" aria-atomic="true">
@@ -117,8 +118,15 @@
       <div id="pathGraph">
         <div id="pathLanes"></div>
         <div id="internet" class="world"></div>
-        <div id="pathBridge"><div class="hop finalLeg"></div></div>
-        <div id="pathServer"></div>
+        <div id="pathBridge">
+          <button class="hop finalLeg" aria-label="サーバーへの回線"></button>
+        </div>
+        <div
+          id="pathServer"
+          role="button"
+          tabindex="0"
+          aria-label="トークのサーバーを停止・復旧"
+        ></div>
       </div>
       <div id="pathStory"></div>
       <div id="pathControls">
@@ -128,9 +136,21 @@
         <button id="pathNext">次へ</button>
         <button id="pathPlay">自動再生</button>
       </div>
-      <p class="tripNote">
-        端末ごとに接続を切り替えて比べよう。Wi-Fi は家のルーターまで、4G・5G
-        は基地局までの無線通信です。図は経路の一例で、どの端末も同じインターネットにつながります。
+      <div id="trialControls" hidden>
+        <label
+          >送る人
+          <select id="trialSender"></select
+        ></label>
+        <button id="trialSend">「おはよう」を送る</button>
+        <button id="trialRestore">すべて復旧</button>
+        <button id="trialReset">やり直す</button>
+      </div>
+      <p class="tripNote" id="routeHint">
+        線や機器を押すと、別のトークで障害を試せます。Wi-Fi
+        はルーターまで、4G・5G は基地局までの無線通信です。
+      </p>
+      <p class="tripNote" id="trialHint" hidden>
+        赤は停止・切断した場所です。「別サイト」はほかのサイトが開けるかを示します。回線の自動切替や自動再送はなく、再接続時に保存済みの投稿を取得します。
       </p>
     </dialog>
     <dialog id="tunnel" aria-labelledby="trainTitle">

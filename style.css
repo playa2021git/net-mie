@@ -2114,3 +2114,348 @@ article.working {
     padding-inline: 6px;
   }
 }
+
+/* Each link is a real button. Keep the target larger than the drawn line. */
+#pathGraph button.hop,
+#pathGraph button.power,
+#pathGraph button.handset {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  white-space: normal;
+  background: transparent;
+  border: none;
+  line-height: 1.4;
+}
+#pathGraph button.hop {
+  height: 46px;
+  padding-bottom: 10px;
+}
+#pathGraph button.power {
+  height: auto;
+  gap: 4px;
+  font-size: inherit;
+  min-height: 54px;
+}
+#pathGraph button.hop::before {
+  bottom: 5px;
+}
+#pathGraph button.hop::after {
+  bottom: 1px;
+}
+#pathGraph button.hop i {
+  bottom: 0;
+}
+#pathGraph button:is(.hop, .power, .handset):hover {
+  background: #dbebe9;
+  color: #035e58;
+}
+#pathGraph button:is(.hop, .power, .handset):focus-visible,
+#pathServer:focus-visible {
+  outline: 3px solid #2356c6;
+  outline-offset: 2px;
+}
+#pathServer {
+  cursor: pointer;
+  border-radius: 17px;
+}
+#pathServer:hover .serverBox {
+  border-color: #008476;
+}
+#trialToggle,
+#trialSend {
+  color: white;
+  background: #00786d;
+  border-color: transparent;
+}
+#trialToggle[aria-pressed="true"] {
+  color: #076159;
+  background: #e0f3ef;
+}
+#trialToggle {
+  margin-left: auto;
+}
+#pathDialog:not(.testing) :is(.webCheck, .deviceState) {
+  display: none;
+}
+#trialControls {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+#trialControls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#trialSender {
+  padding: 0 7px;
+}
+#trialSend {
+  min-width: 158px;
+}
+#pathGraph .deviceState {
+  font-size: 12px;
+  height: 30px;
+  max-width: 100%;
+  width: 100%;
+  padding: 0 1px;
+}
+#pathGraph .access {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+}
+.testing .lane {
+  min-height: 150px;
+}
+.testing .phone {
+  gap: 3px;
+  padding-block: 5px;
+}
+.testing .phone svg {
+  width: 32px;
+}
+.webCheck {
+  font-weight: 600;
+  color: #455b70;
+}
+.testing #pathGraph button:is(.radio, .provider) {
+  white-space: pre-line;
+  height: 62px;
+  padding-bottom: 16px;
+}
+.testing #pathGraph .hop.off,
+#pathGraph .off .program {
+  color: #a43817;
+  background: #ffebe2;
+}
+.testing #pathServer.off .serverBox {
+  border-color: #da7955;
+  background: #ffede6;
+}
+.testing #pathGraph .hop.off::before {
+  border: 0;
+}
+.testing #pathGraph .power.off::after,
+.testing #pathGraph .hop.off::after {
+  content: "×";
+  position: absolute;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  height: 20px;
+  width: 20px;
+  line-height: 1;
+  border-radius: 50%;
+  color: white;
+  background: #bd4425;
+  font-size: 16px;
+}
+.testing #pathGraph .hop:not(.off)::before {
+  border-color: #158378;
+}
+.testing #pathGraph .hop:not(.off) {
+  color: #006458;
+}
+.testing #pathGraph .radio.unlinked {
+  color: #50667b;
+}
+.testing #pathGraph .radio.unlinked::before {
+  border-color: #a1b4c2;
+}
+.testing #pathGraph .power.off {
+  position: relative;
+  color: #9e3416;
+  background: #ffebe2;
+}
+.testing #pathGraph .power.off::after {
+  top: -4px;
+  right: -2px;
+}
+.power.off svg {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.power.off + select {
+  border-color: #d17755;
+  color: #a43817;
+}
+.testing #pathServer .program {
+  min-height: 56px;
+}
+.testing .store {
+  min-height: 80px;
+}
+#pathDialog .tripTitle {
+  gap: 10px;
+}
+@media (max-height: 820px) and (min-width: 731px) {
+  #pathDialog {
+    padding: 14px 18px;
+  }
+  #pathDialog .tripTitle {
+    margin-bottom: 10px;
+  }
+  #pathDialog .tripNote {
+    margin-top: 10px;
+  }
+  #pathGraph {
+    padding-block: 5px;
+  }
+  .testing #pathLanes:has(.lane:nth-child(3)) .lane {
+    min-height: 132px;
+  }
+}
+@media (max-width: 900px) {
+  #pathScene {
+    max-width: 170px;
+  }
+  #pathDialog .tripTitle button,
+  #trialControls button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  #pathGraph .deviceState {
+    font-size: 11px;
+  }
+  #pathGraph button.hop {
+    font-size: 11px;
+  }
+}
+@media (max-width: 730px) {
+  #pathDialog .tripTitle {
+    gap: 5px;
+  }
+  #pathDialog .tripTitle h2 {
+    flex: 1;
+    font-size: 15px;
+    min-width: 92px;
+  }
+  #pathDialog .tripTitle button {
+    font-size: 11px;
+    padding-inline: 5px;
+    height: 33px;
+  }
+  #trialControls {
+    gap: 5px;
+    margin-top: 6px;
+    font-size: 11px;
+  }
+  #trialControls button,
+  #trialControls select {
+    font-size: 11px;
+    min-width: 0;
+    height: 31px;
+    padding: 0 4px;
+  }
+  #trialControls label {
+    gap: 2px;
+  }
+  #trialSender {
+    width: 40px;
+  }
+  #pathGraph button.hop {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  #pathGraph .deviceState {
+    font-size: 10px;
+    height: 25px;
+  }
+  #pathGraph .access {
+    padding: 2px;
+  }
+  #pathGraph button.power {
+    min-height: 42px;
+    font-size: 10px;
+  }
+  #pathGraph button.power svg {
+    width: 27px;
+  }
+  #pathGraph #pathBridge button.finalLeg {
+    font-size: 0;
+    height: 20px;
+  }
+  #pathGraph button.finalLeg::before {
+    bottom: 9px;
+  }
+  #pathGraph button.finalLeg::after {
+    bottom: 5px;
+  }
+  #pathGraph button.finalLeg i {
+    bottom: 4px;
+  }
+  #pathGraph .hop.finalLeg.off::after {
+    bottom: 0;
+    transform: rotate(-90deg);
+  }
+  #pathGraph .webCheck {
+    font-size: 10px;
+  }
+  .testing .phone {
+    gap: 2px;
+  }
+  .testing .phone svg {
+    width: 25px;
+  }
+  .testing .lane {
+    min-height: 110px;
+  }
+  .testing #pathGraph :is(.program, .store) {
+    min-height: 50px;
+  }
+  #pathDialog .tripNote {
+    font-size: 11px;
+    margin-top: 6px;
+  }
+  .testing #pathStory {
+    font-size: 11px;
+    padding: 7px 1px;
+    min-height: 45px;
+  }
+}
+#pathGraph .handset {
+  font-size: inherit;
+  gap: 2px;
+  height: auto;
+}
+#pathGraph .handset.off {
+  color: #a3391c;
+}
+#pathGraph .handset.off svg {
+  filter: grayscale(1);
+}
+.testing .hop i {
+  --way: #00796e;
+  animation-duration: 0.45s;
+}
+@media (max-width: 730px) {
+  #pathDialog .tripTitle {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+  }
+  #pathSource {
+    grid-area: 2 / 1 / 3 / 2;
+  }
+  #pathScene {
+    grid-area: 2 / 2 / 3 / 4;
+    width: 100%;
+    max-width: 100%;
+  }
+  #pathDialog .tripTitle h2 {
+    min-width: 0;
+  }
+  #pathGraph button.hop {
+    font-size: 10px;
+  }
+  #pathGraph .handset {
+    font-size: 10px;
+  }
+  #pathGraph .radio.off {
+    font-size: 9px;
+  }
+}
