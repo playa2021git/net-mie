@@ -1,9 +1,15 @@
-import { clock, size } from "./sim.mjs";
+import { clock, size, unread } from "./sim.mjs";
+
+export function transferKind(event) {
+  if (event?.s === 1) return "要求";
+  if (event?.s === 6) return event.push ? "通知" : "応答";
+  return null;
+}
 
 // Record the visible state at each transition. Log rows are append-only and
 // can be shared. Keep large tables shared until an operation changes them.
 export function record(sim, actions, settings = {}) {
-  const { delivery = ["push", "push"], receipt = true } = settings;
+  const { delivery = sim.members.map(() => "push"), receipt = true } = settings;
   const frames = [];
   let db,
     clients,
@@ -21,7 +27,7 @@ export function record(sim, actions, settings = {}) {
       event.label.includes("応答なし")
     )
       clients = structuredClone(sim.clients);
-    if (event && [1, 6].includes(event.s)) transfers++;
+    if (transferKind(event)) transfers++;
     frames.push({
       event,
       clients,
@@ -57,19 +63,19 @@ export function record(sim, actions, settings = {}) {
       sim.log(row);
       capture(row);
     }
-    if (c.open) exchange(i, "更新");
+    return c.open;
   }
 
   function acknowledge(i) {
     const ids = sim.clients[i].data
-      .filter((m) => m.to === i && !m.read)
+      .filter((m) => unread(m, i))
       .map((m) => m.id);
     if (ids.length) exchange(i, "既読通知", { ids });
   }
 
-  function exchange(i, action, body) {
+  function exchange(i, action, body, fault) {
     if (action === "再送") sim.retry(i);
-    else sim.request(i, action, body);
+    else sim.request(i, action, body, fault);
     // Drain duplicate requests before scheduling dependent communications.
     const completed = [];
     while (sim.queue.length) {
@@ -89,9 +95,21 @@ export function record(sim, actions, settings = {}) {
     for (const e of completed) {
       if (e.status !== 200) continue;
       // A lost response does not roll back a committed write.
-      if (e.action === "送信" && !e.duplicate) notice(1 - i, "新着通知", e.id);
-      if (e.action === "既読通知" && e.result.ids.length)
-        notice(1 - i, "既読のお知らせ", e.id);
+      // Deliver the notices first, then serialize each open client's fetch
+      // for the timeline. Receipts go only to authors of acknowledged posts.
+      if (e.action === "送信" && !e.duplicate) {
+        const ready = sim
+          .recipients(i)
+          .filter((peer) => notice(peer, "新着通知", e.id));
+        for (const peer of ready) exchange(peer, "更新");
+      }
+      if (e.action === "既読通知" && e.result.ids.length) {
+        const authors = new Set(
+          sim.db.filter((m) => e.result.ids.includes(m.id)).map((m) => m.from),
+        );
+        for (const author of authors)
+          if (notice(author, "既読のお知らせ", e.id)) exchange(author, "更新");
+      }
     }
     if (
       receipt &&
@@ -106,7 +124,7 @@ export function record(sim, actions, settings = {}) {
       acknowledge(i);
   }
 
-  for (const { i, action, body } of actions) {
+  for (const { i, action, body, fault } of actions) {
     const c = sim.clients[i];
     if (action === "トーク") {
       c.open = !c.open;
@@ -121,7 +139,7 @@ export function record(sim, actions, settings = {}) {
         else if (receipt) acknowledge(i);
       }
     } else if (action === "既読通知") acknowledge(i);
-    else exchange(i, action, body);
+    else exchange(i, action, body, fault);
   }
   return frames;
 }

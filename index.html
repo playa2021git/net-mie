@@ -29,7 +29,9 @@
       >
       <nav id="modes"></nav>
       <div class="actions">
-        <button id="lesson">学習ノート</button><button id="help">使い方</button>
+        <button id="tunnelOpen" aria-haspopup="dialog">新幹線の実験</button
+        ><button id="lesson">学習ノート</button
+        ><button id="help">使い方</button>
       </div>
     </header>
     <main>
@@ -37,8 +39,9 @@
         <div class="service">
           <span id="symbol"></span
           ><select id="service" aria-label="サービス">
-            <option>メッセージ</option>
+            <option>2人トーク</option>
             <option>ショッピング</option>
+            <option>3人トーク</option>
           </select>
         </div>
         <span class="tag">仮想通信 ・ 一例</span>
@@ -50,6 +53,7 @@
           <button id="step" aria-label="1コマ進む" title="1コマ進む"></button>
           <button id="end" title="最新の状態に戻る">最新へ</button>
           <select id="speed" aria-label="再生速度">
+            <option value="read">じっくり</option>
             <option value="700">0.1×</option>
             <option value="350">0.2×</option>
             <option value="140">0.5×</option>
@@ -69,15 +73,25 @@
           value="0"
         />
         <output id="position" for="seek">0 / 0</output>
-        <span id="counter"></span
+        <button id="counter" title="この模型での通信の内訳を見る"></button
         ><small id="returnHint">操作は「最新へ」</small>
       </section>
+      <section id="focus" aria-label="通信の解説と状態">
+        <div id="narration">
+          <div id="caption" role="status" aria-atomic="true">
+            <b id="place"></b><span id="reason"></span>
+          </div>
+          <button id="prevReason">前の解説</button>
+          <button id="nextReason">次の解説</button>
+        </div>
+        <div id="overview" aria-label="4か所の状態"></div>
+      </section>
       <section id="lab" hidden></section>
-      <div id="overview" aria-label="4か所の状態" role="status"></div>
       <section class="grid">
         <article id="left"></article>
         <section id="map"></section>
         <article id="right"></article>
+        <article id="third" hidden></article>
       </section>
       <div id="rules"></div>
       <section id="guide"></section>
@@ -89,6 +103,117 @@
         <div id="content"></div>
       </section>
     </main>
+    <dialog id="tunnel" aria-labelledby="trainTitle">
+      <div class="tripTitle">
+        <h2 id="trainTitle">新幹線でなぜ送信失敗？</h2>
+        <form method="dialog"><button>閉じる</button></form>
+      </div>
+      <div id="conditions" role="group" aria-label="電波と送信のタイミング">
+        <button data-fault="通信失敗">圏外で送信</button>
+        <button data-fault="応答消失">送信直後に圏外</button>
+        <button data-fault="正常">トンネルも圏内</button>
+      </div>
+      <div id="journey">
+        <svg viewBox="0 0 720 152" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#c3e6fa" />
+              <stop offset="1" stop-color="#f4f9fe" />
+            </linearGradient>
+            <linearGradient id="hill" x2="0" y2="1">
+              <stop stop-color="#6aa592" />
+              <stop offset="1" stop-color="#277462" />
+            </linearGradient>
+            <pattern
+              id="ties"
+              width="16"
+              height="8"
+              patternUnits="userSpaceOnUse"
+            >
+              <rect x="3" width="8" height="8" fill="#506d82" />
+            </pattern>
+          </defs>
+          <path fill="url(#sky)" d="M0 0H720V152H0z" />
+          <circle cx="632" cy="36" r="21" fill="#fff6ce" />
+          <path
+            fill="#9cc7c8"
+            d="M0 88l71-33 64 29 54-30 207 40 67-47 120 45 137-42v90H0z"
+          />
+          <path
+            fill="#74ab9d"
+            d="M0 123l134-38 156 32 234-31 92 30 104-37v66H0z"
+          />
+          <path
+            fill="url(#hill)"
+            d="M122 135L255 18q24-20 58 5l25 14 46-26q25-14 54 10l157 114Z"
+          />
+          <path
+            fill="#19354a"
+            stroke="#819aa4"
+            stroke-width="8"
+            d="M217 134V85q0-31 34-31h218q34 0 34 31v49"
+          />
+          <path
+            id="repeater"
+            fill="none"
+            stroke="#77e5c8"
+            stroke-width="4"
+            stroke-dasharray="7 4"
+            d="M244 69H476"
+          />
+          <g stroke="#335974" stroke-width="3" fill="none">
+            <path
+              d="M45 130L61 46l16 84M50 106h22L55 82h12M54 35q-13 10 0 20m-6-26q-20 15 0 32M68 35q13 10 0 20m6-26q20 15 0 32"
+            />
+            <circle cx="61" cy="45" r="4" fill="#007e7a" />
+          </g>
+          <path fill="#d3dee5" d="M0 131H720V152H0z" />
+          <path fill="url(#ties)" d="M0 134H720V142H0z" />
+          <path stroke="#38596f" stroke-width="4" d="M0 133H720M0 143H720" />
+          <g id="train">
+            <path
+              stroke="#223852"
+              stroke-width="8"
+              stroke-linecap="round"
+              d="M10 127H125"
+            />
+            <path
+              d="M0 93h105q11 0 27 12l40 14q6 5-2 7H0z"
+              fill="white"
+              stroke="#6c8394"
+            />
+            <path
+              fill="#26466a"
+              d="M105 97h9l18 10h-12zM8 100h12v8H8zM27 100h12v8H27zM46 100h12v8H46zM65 100h12v8H65zM84 100h12v8H84z"
+            />
+            <path fill="#008b86" d="M0 112h119l45 9H0z" />
+            <path fill="#284aa1" d="M0 118h110l29 3H0z" />
+          </g>
+        </svg>
+        <div id="signal"></div>
+      </div>
+      <div id="tripCaption" role="status" aria-atomic="true">
+        <b id="tripStage"></b><span id="tripReason"></span>
+      </div>
+      <div id="tripRoute" role="group" aria-label="通信の経路">
+        <b>車内 A</b>
+        <div><span id="outbound"></span><span id="inbound"></span></div>
+        <b>基地局</b><span aria-hidden="true">⇄</span><b>サーバー</b>
+      </div>
+      <div id="tripResults">
+        <div>車内の A<b id="sender"></b></div>
+        <div>サーバーの保存<b id="stored"></b></div>
+        <div>駅で待つ B<b id="receiver"></b></div>
+      </div>
+      <div id="tripActions">
+        <button id="tripReset">やり直す</button>
+        <button id="tripRetry">確認せず再送</button>
+        <button id="tripNext"></button>
+      </div>
+      <p class="tripNote">
+        通信方式の一例です。トンネルにも電波を届ける設備がある区間があります。待ち時間は省略し、自動再送や重複防止は使いません。実際のアプリの動作は異なります。
+      </p>
+    </dialog>
     <dialog id="notebook" aria-labelledby="lessonTitle">
       <div class="bar">
         <h2 id="lessonTitle">送った投稿はどこにある？</h2>

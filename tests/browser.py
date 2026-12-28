@@ -49,7 +49,11 @@ def message_flow(p):
     p.select_option("#speed", "35")
     p.click("#play")
     wait_live(p)
-    assert p.inner_text("#counter") == "通信 10 回"
+    assert "片道 10 回" in p.inner_text("#counter")
+    p.click("#counter")
+    assert p.locator("#info tbody tr").count() == 10
+    assert "要求 4 ＋ 応答 4 ＋ 通知 2" in p.inner_text("#info")
+    p.keyboard.press("Escape")
     assert p.inner_text("#position") == "36 / 36"
     assert p.inner_text("#feed0").count("おはよう") == 1
     p.click("#tabs button:last-child")
@@ -203,6 +207,106 @@ def shopping(p):
         assert "ノート 0個" in p.inner_text("#overview div:first-child")
 
 
+def group_chat(p):
+    p.reload()
+    p.select_option("#service", label="3人トーク")
+    p.click("#toggle2")
+    send(p, 0, "おはよう")
+    wait_live(p)
+    assert "既読 1" in p.inner_text("#feed0 .bubble:last-child")
+    assert "おはよう" in p.inner_text("#feed1")
+    assert "通知が届きました" in p.inner_text("#feed2")
+    p.click("#toggle2")
+    wait_live(p)
+    assert "既読 2" in p.inner_text("#feed0 .bubble:last-child")
+    assert "おはよう" in p.inner_text("#feed2")
+    send(p, 2, "集合！")
+    wait_live(p)
+    assert "既読 2" in p.inner_text("#feed2 .bubble:last-child")
+    p.click("#explore")
+    p.click("#end")
+    assert "片道 18 回" in p.inner_text("#counter")
+    p.click("#counter")
+    assert p.locator("#info tbody tr").count() == 18
+    assert "要求 7 ＋ 応答 7 ＋ 通知 4" in p.inner_text("#info")
+    p.keyboard.press("Escape")
+    p.click("#tabs button:nth-child(2)")
+    assert "既読 2" in p.inner_text("#content tbody tr:last-child")
+    assert p.evaluate("document.body.scrollWidth") == 1024
+    p.select_option("#recording", index=2)
+    p.locator("#seek").press("End")
+    assert "片道 11 回" in p.inner_text("#counter")
+    assert "既読 1" in p.inner_text("#feed0 .bubble:last-child")
+    p.click("#end")
+    p.click("#modes button:last-child")
+    p.select_option("#auto2", "manual")
+    send(p, 1, "ここで待って")
+    wait_live(p)
+    assert "既読 1" in p.inner_text("#feed1 .bubble:last-child")
+    assert "ここで待って" not in p.inner_text("#feed2")
+    p.click("#reload2")
+    wait_live(p)
+    assert "既読 2" in p.inner_text("#feed1 .bubble:last-child")
+
+
+def narration_and_tunnel(p):
+    p.reload()
+    assert p.is_hidden("#focus")
+    send(p, 0, "トンネルの前")
+    wait_live(p)
+    p.click("#explore")
+    p.click('#nextReason:text("ここで止める")')
+    p.click("#start")
+    p.click("#nextReason")
+    assert p.inner_text("#position") == "1 / 36"
+    p.click("#nextReason")
+    assert p.inner_text("#position") == "3 / 36"
+    p.click("#prevReason")
+    assert p.inner_text("#position") == "1 / 36"
+    p.click('#guide [data-frame="5"]')
+    assert p.inner_text("#place") == "共有表"
+    assert "投稿を保存" in p.inner_text("#reason")
+    p.evaluate("window.scrollTo(0,document.body.scrollHeight)")
+    assert p.locator("#narration").bounding_box()["y"] == 0
+    p.click("#nextReason")
+    assert p.locator("#narration").bounding_box()["y"] == 0
+    p.select_option("#speed", "read")
+    p.click("#play")
+    assert "一覧を返します" in p.inner_text("#reason")
+    p.click("#play")
+    frame = p.inner_text("#position")
+    p.click("#tunnelOpen")
+    for fault, saved in [("通信失敗", 0), ("応答消失", 1), ("正常", 1)]:
+        p.click(f'[data-fault="{fault}"]')
+        p.click("#tripNext")
+        assert "トンネル内" in p.inner_text("#signal")
+        p.click("#tripNext")
+        assert p.inner_text("#sender") == ("送信成功" if fault == "正常" else "送信失敗（応答なし）")
+        assert p.inner_text("#stored") == p.inner_text("#receiver") == "？"
+        p.click("#tripNext")
+        assert p.inner_text("#stored") == f"{saved} 件"
+        assert p.inner_text("#receiver") == f"{saved} 件受信"
+        if fault == "応答消失":
+            assert "途切れた" in p.inner_text("#inbound")
+            p.click("#tripRetry")
+            assert p.inner_text("#receiver") == "2 件受信"
+            assert p.inner_text("#outbound") == "再送 → 通過"
+        else:
+            p.click("#tripNext")
+            assert "出口の先" in p.inner_text("#signal")
+            assert p.inner_text("#outbound") == "一覧を要求 → 通過"
+            if not saved:
+                p.click("#tripNext")
+                assert p.inner_text("#receiver") == "1 件受信"
+    p.keyboard.press("Escape")
+    assert p.inner_text("#position") == frame
+    p.click("#end")
+    assert p.inner_text("#feed0").count("トンネルの前") == 1
+    assert "もうすぐ着くよ" not in p.inner_text("#feed0")
+    p.click("#nextReason")
+    assert p.inner_text("#position") == "0 / 36"
+
+
 def main():
     handler = partial(SimpleHTTPRequestHandler, directory=Path(__file__).resolve().parents[1])
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
@@ -215,7 +319,7 @@ def main():
         p.on("request", lambda req: None if req.url.startswith(url) else errors.append(req.url))
         p.set_default_timeout(6000)
         p.goto(url)
-        for check in [message_flow, closed_chat, after_replay, manual, retry_flow, notebook, shopping]:
+        for check in [message_flow, closed_chat, after_replay, manual, retry_flow, notebook, shopping, group_chat, narration_and_tunnel]:
             check(p)
             assert not errors, errors
             print(check.__name__, "OK")

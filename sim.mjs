@@ -1,4 +1,11 @@
-export const names = ["ソラ", "ヒナ"];
+export const names = ["ソラ", "ヒナ", "レン"];
+export function unread(m, i) {
+  return m.to.includes(i) && !m.readBy.includes(i);
+}
+function markRead(m, i) {
+  if (unread(m, i)) m.readBy.push(i);
+  m.read = m.readBy.length === m.to.length;
+}
 const copy = structuredClone;
 export const price = (p) => Math.floor((p.price * (100 - p.sale)) / 100);
 export const stages = [
@@ -16,7 +23,11 @@ export function phase(s) {
   return s < 2 ? "行き" : s < 5 ? "処理" : "帰り";
 }
 export class Simulation {
-  constructor(shop = false) {
+  constructor(shop = false, participants = 2) {
+    this.members = Array.from(
+      { length: !shop && participants === 3 ? 3 : 2 },
+      (_, i) => i,
+    );
     this.shop = shop;
     this.db = shop
       ? ["ノート", "ペン", "消しゴム", "マグカップ", "バッグ"].map(
@@ -31,14 +42,15 @@ export class Simulation {
       : ["明日の集合は何時？", "朝9時だよ！", "ありがとう！"].map(
           (text, i) => ({
             id: i + 1,
-            from: i % 2,
-            to: 1 - (i % 2),
+            from: i % this.members.length,
+            to: this.recipients(i % this.members.length),
+            readBy: this.recipients(i % this.members.length),
             time: "09:0" + i,
             text,
             read: true,
           }),
         );
-    this.clients = names.map(() => ({
+    this.clients = this.members.map(() => ({
       data: copy(this.db),
       login: true,
       open: true,
@@ -55,19 +67,22 @@ export class Simulation {
     this.fault = "正常";
     this.count = this.bytes = 0;
   }
-  request(i, action, body = {}) {
+  recipients(sender) {
+    return this.members.filter((id) => id !== sender);
+  }
+  request(i, action, body = {}, fault = this.fault) {
     let c = this.clients[i];
     if (action === "送信") {
       body = { text: body.text, ticket: c.nextTicket++ };
       c.lastPost = copy(body);
     }
-    this.enqueue(i, action, body);
+    this.enqueue(i, action, body, fault);
   }
   retry(i) {
     const post = this.clients[i].lastPost;
     if (post) this.enqueue(i, "送信", post);
   }
-  enqueue(i, action, body) {
+  enqueue(i, action, body, fault = this.fault) {
     const c = this.clients[i];
     const job = {
       dedupe: this.dedupe,
@@ -75,7 +90,7 @@ export class Simulation {
       action,
       body: copy(body),
       login: c.login,
-      f: this.fault,
+      f: fault,
       s: -1,
       method: ["送信", "注文", "既読通知"].includes(action) ? "POST" : "GET",
       path: {
@@ -125,8 +140,12 @@ export class Simulation {
       // Only acknowledge messages this client actually received.
       const ids = [];
       for (const m of this.db) {
-        if (m.to === i && b.ids.includes(m.id)) {
-          m.read = true;
+        if (
+          unread(m, i) &&
+          b.ids.includes(m.id) &&
+          this.clients[i].data.some((row) => row.id === m.id)
+        ) {
+          markRead(m, i);
           ids.push(m.id);
         }
       }
@@ -141,7 +160,8 @@ export class Simulation {
             id: this.db.length + 1,
             ticket: b.ticket,
             from: i,
-            to: 1 - i,
+            to: this.recipients(i),
+            readBy: [],
             text: b.text,
             time: new Date().toTimeString().slice(0, 5),
             read: false,
@@ -206,7 +226,7 @@ export class Simulation {
         label = a === "注文" ? label : "エラーを表示";
       } else if (f === "更新漏れ") label = c.note = "画面を更新せず終了";
       else if (a === "既読通知") {
-        for (const m of c.data) if (j.result.ids.includes(m.id)) m.read = true;
+        for (const m of c.data) if (j.result.ids.includes(m.id)) markRead(m, i);
         label = c.note = "既読通知完了";
       } else if (a === "注文") {
         c.cart = c.cart.filter((id) => !j.body.ids.includes(id));

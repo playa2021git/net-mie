@@ -131,7 +131,7 @@ test("Bが先のとき、一覧は再取得まで古いまま", () => {
   assert.equal(s.clients[1].data[0].stock, 0);
 });
 
-import { record } from "./flow.mjs";
+import { record, transferKind } from "./flow.mjs";
 const post = (i = 0, text = "おはよう") => ({
   i,
   action: "送信",
@@ -213,4 +213,135 @@ test("保存前の失敗では新着通知を送らない。応答消失時は�
   assert.equal(s.clients[0].data.length, 3);
   assert.equal(s.clients[1].pending, true);
   assert.equal(s.db.at(-1).read, false);
+});
+test("3人が開いたままなら保存は1件。どの端末からでも相手2人の既読を記録", () => {
+  for (const i of [0, 1, 2]) {
+    const s = new Simulation(false, 3);
+    const frames = record(s, [post(i)]);
+    assert.equal(s.db.length, 4);
+    const m = s.clients[i].data.at(-1);
+    assert.deepEqual(m.to, s.recipients(i));
+    assert.deepEqual(m.readBy, m.to);
+    assert.ok(frames.some((f) => f.clients[i].data.at(-1).readBy.length === 1));
+    const kinds = frames.map((f) => transferKind(f.event));
+    for (const [kind, count] of [
+      ["要求", 7],
+      ["応答", 7],
+      ["通知", 4],
+    ])
+      assert.equal(kinds.filter((x) => x === kind).length, count);
+    assert.equal(frames.at(-1).transfers, 18);
+  }
+});
+test("3人のうち開いた人数で変わる片道回数、繰り返し更新しても重複なし", () => {
+  const s = new Simulation(false, 3);
+  record(s, [toggle(2)]);
+  const first = record(s, [post()]);
+  assert.equal(first.at(-1).transfers, 11);
+  assert.deepEqual(s.clients[0].data.at(-1).readBy, [1]);
+  record(s, [{ i: 1, action: "更新" }]);
+  assert.deepEqual(s.db.at(-1).readBy, [1]);
+  record(s, [toggle(1)]);
+  assert.equal(record(s, [post()]).at(-1).transfers, 4);
+  record(s, [toggle(2)]);
+  assert.deepEqual(
+    s.clients[0].data.slice(3).map((m) => m.readBy),
+    [[1, 2], [2]],
+  );
+  assert.deepEqual(first.at(-1).clients[0].data.at(-1).readBy, [1]);
+});
+test("複数の送信者の投稿をまとめて開いたとき、該当する全員に既読が反映される", () => {
+  const s = new Simulation(false, 3);
+  record(s, [toggle(2), post(0), post(1)]);
+  assert.deepEqual(
+    s.db.slice(3).map((m) => m.readBy),
+    [[1], [0]],
+  );
+  record(s, [toggle(2)]);
+  assert.deepEqual(s.clients[0].data[3].readBy, [1, 2]);
+  assert.deepEqual(s.clients[1].data[4].readBy, [0, 2]);
+});
+
+import { explain, readingPoints } from "./explanation.mjs";
+import { trip } from "./tunnel.mjs";
+test("解説の保存・表示・既読の切り替えが記録のコマと一致する", () => {
+  const frames = record(new Simulation(), [post()]);
+  const points = readingPoints(frames);
+  for (const [index, place, text] of [
+    [5, "共有表", "投稿を保存"],
+    [18, "端末 B", "一覧を画面に表示"],
+    [23, "共有表", "既読を記録"],
+    [36, "端末 A", "既読を反映"],
+  ]) {
+    const p = points.find((p) => p.index === index);
+    assert.equal(p.place, place);
+    assert.ok(p.text.includes(text));
+  }
+  assert.equal(points.at(-1).index, 36);
+  for (const [i, frame] of frames.entries()) {
+    const p = points.findLast((p) => p.index <= i);
+    assert.deepEqual([p.place, p.text], explain(frame));
+  }
+});
+test("3人トーク、注文、障害でも各コマに解説がある", () => {
+  const traces = [
+    record(new Simulation(false, 3), [post(2)]),
+    record(
+      new Simulation(true),
+      [0, 1].map((i) => ({ i, action: "注文", body: { ids: [0] } })),
+    ),
+    ...["通信失敗", "応答消失", "サーバー停止", "更新漏れ"].map((fault) =>
+      record(new Simulation(), [{ ...post(), fault }]),
+    ),
+  ];
+  for (const frames of traces)
+    for (const frame of frames)
+      for (const text of explain(frame)) {
+        assert.ok(text && !text.includes("undefined"));
+      }
+  assert.match(explain(traces[1].at(-1))[1], /在庫が不足/);
+  assert.match(explain(traces[3][8])[1], /保存済み/);
+});
+test("トンネルで行きが途切れると保存されず、出口で再送すると1件", () => {
+  const r = trip("通信失敗");
+  assert.deepEqual(r.initial, {
+    failed: true,
+    stored: 0,
+    received: 0,
+    shown: 0,
+  });
+  assert.equal(r.reconnect(false).shown, 0);
+  assert.deepEqual(r.reconnect(true), {
+    failed: false,
+    stored: 1,
+    received: 1,
+    shown: 1,
+  });
+});
+test("Aへの返事だけが消えてもBの受信は成功する。再取得と再送を比較", () => {
+  const r = trip("応答消失");
+  assert.deepEqual(r.initial, {
+    failed: true,
+    stored: 1,
+    received: 1,
+    shown: 0,
+  });
+  assert.deepEqual(r.reconnect(false), {
+    failed: false,
+    stored: 1,
+    received: 1,
+    shown: 1,
+  });
+  assert.deepEqual(trip("応答消失").reconnect(true), {
+    failed: false,
+    stored: 2,
+    received: 2,
+    shown: 2,
+  });
+  assert.deepEqual(trip("正常").initial, {
+    failed: false,
+    stored: 1,
+    received: 1,
+    shown: 1,
+  });
 });

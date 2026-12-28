@@ -1,6 +1,8 @@
-import { record } from "./flow.mjs";
+import { readingPoints, summary } from "./explanation.mjs";
+import { bindTunnel } from "./tunnel.mjs";
+import { record, transferKind } from "./flow.mjs";
 import "./lesson.mjs";
-import { Simulation, phase, names, price, size } from "./sim.mjs";
+import { Simulation, phase, names, price, size, unread } from "./sim.mjs";
 const $ = (id) => document.getElementById(id),
   esc = (x) =>
     String(x)
@@ -40,6 +42,11 @@ const frames = () => recordings[selected]?.frames ?? [];
 const length = () => Math.max(0, frames().length - 1);
 const live = () => selected === 0 && cursor === length();
 const view = () => (live() ? sim : frames()[cursor]);
+const group = () => sim.clients.length === 3;
+const clientElement = (i) => $(["left", "right", "third"][i]);
+const readLabel = (m) =>
+  m.readBy.length ? (group() ? "既読 " + m.readBy.length : "既読") : "未読";
+const destinations = (i, format) => sim.recipients(i).map(format).join("・");
 let sim,
   mode = 0,
   tab = 0,
@@ -49,7 +56,7 @@ let sim,
   last,
   watchedProduct = 0;
 const ip = (i) => "192.0.2." + (11 + i),
-  letter = (i) => "AB"[i],
+  letter = (i) => "ABC"[i],
   options = (arr) => arr.map((x) => "<option>" + x + "</option>").join("");
 function nav(id, labels, icons, active, fn) {
   // Keep keyboard focus when the live log updates.
@@ -117,7 +124,12 @@ function modes() {
   document.body.classList.toggle("experiment", mode === 2);
   document.body.classList.toggle("chat", !sim.shop);
   $("lab").hidden = mode !== 2;
-  if (!sim.shop) {
+  if (group()) {
+    $("rules").innerHTML =
+      mode === 0
+        ? "<b>3人で試そう</b>　Cのトークを閉じ、Aから送ろう。既読の人数は、Cが開くとどうなる？"
+        : "<b>通信方式の一例</b>　投稿は1件だけ保存し、相手ごとに通知・取得・既読を追います。この模型では順番に処理します。";
+  } else if (!sim.shop) {
     $("rules").innerHTML =
       mode === 0
         ? "<b>試してみよう</b>　Aから「おはよう」と送ろう。相手のトークを閉じてから送ったら、どうなる？"
@@ -136,10 +148,14 @@ function init() {
   last = null;
   watchedProduct = 0;
   $("overview").replaceChildren();
-  sim = new Simulation(!!$("service").selectedIndex);
+  const service = $("service").selectedIndex;
+  sim = new Simulation(service === 1, service === 2 ? 3 : 2);
+  document.body.classList.toggle("group", group());
+  $("third").hidden = !group();
+  $("third").replaceChildren();
   $("symbol").innerHTML = icon(sim.shop ? "shop" : "talk", 28);
   $("lab").innerHTML =
-    `実験条件 <select aria-label="実験条件" id="fault">${options(["正常", "サーバー停止", "通信遅延", "通信失敗", "応答消失", "重複送信", "更新漏れ", "権限確認漏れ", sim.shop ? "在庫確認漏れ" : "不適切な入力"])}</select>${names.map((_, i) => `<label><input style="width:auto;height:auto" type="checkbox" id="auth${i}" checked> ${letter(i)} ログイン</label>`).join("")}${sim.shop ? '<select aria-label="注文の到着順" id="sequence"><option>A → B</option><option>B → A</option></select><button id="both">この順で注文</button>' : '<label><input type="checkbox" id="dedupe">二重保存を防ぐ</label><label><input type="checkbox" id="autoReceipt" checked>既読を自動通知</label>'}`;
+    `実験条件 <select aria-label="実験条件" id="fault">${options(["正常", "サーバー停止", "通信遅延", "通信失敗", "応答消失", "重複送信", "更新漏れ", "権限確認漏れ", sim.shop ? "在庫確認漏れ" : "不適切な入力"])}</select>${sim.members.map((i) => `<label><input style="width:auto;height:auto" type="checkbox" id="auth${i}" checked> ${letter(i)} ログイン</label>`).join("")}${sim.shop ? '<select aria-label="注文の到着順" id="sequence"><option>A → B</option><option>B → A</option></select><button id="both">この順で注文</button>' : '<label><input type="checkbox" id="dedupe">二重保存を防ぐ</label><label><input type="checkbox" id="autoReceipt" checked>既読を自動通知</label>'}`;
   $("fault").onchange = (e) => {
     sim.fault = e.target.value;
   };
@@ -163,8 +179,7 @@ function init() {
     };
   if (!sim.shop)
     $("autoReceipt").onchange = () => {
-      render(0);
-      render(1);
+      for (const i of sim.members) render(i);
     };
   $("rules").innerHTML = sim.shop
     ? "<b>教材のルール</b> 注文は指定順に1件ずつ処理。注文時に価格・在庫を確認し、一覧は更新で再取得します。"
@@ -183,9 +198,9 @@ function init() {
     $("auth" + i).onchange = (e) => {
       c.login = e.target.checked;
     };
-    const el = $(i ? "right" : "left");
+    const el = clientElement(i);
     el.innerHTML = `<div class="head"><span class="badge">${icon("laptop", 24)}</span><div><b><span class="technical">クライアント </span>${letter(i)}　${names[i]}</b><small class="technical">${ip(i)}</small></div>${sim.shop ? "" : `<button id="toggle${i}" class="toggle"></button>`}<button class="reload" id="reload${i}">${icon("refresh", 16)}更新</button></div>
- <div class="person">${sim.shop ? "商品一覧" : avatar(1 - i) + names[1 - i]}<small id="stamp${i}"></small></div>
+ <div class="person">${sim.shop ? "商品一覧" : group() ? "放課後グループ (3)" : avatar(1 - i) + names[1 - i]}<small id="stamp${i}"></small></div>
  <form id="form${i}" style="order:${sim.shop ? 0 : 1}"><input aria-label="${letter(i)}の入力" placeholder="${sim.shop ? "商品名" : "メッセージを入力…"}" maxlength="80">${sim.shop ? '<select aria-label="価格"><option value="0">全価格</option><option value="300">300円以下</option></select>' : ""}<button class="send" aria-label="${sim.shop ? "検索" : "送信"}">${sim.shop ? "検索" : icon("send")}</button></form>
  <div class="feed" id="feed${i}"></div>${sim.shop ? "" : `<div class="postActions" style="order:2"><button hidden id="read${i}">既読を通知</button><button hidden id="retry${i}"></button></div>`}<div class="auto" style="order:3">${sim.shop ? `<button class="buy" id="buy${i}"></button>` : `<label>取得 <select aria-label="${letter(i)} の取得方法" id="auto${i}"><option value="push">通知で取得</option><option value="manual">手動</option>${options(["3秒", "5秒", "10秒", "30秒"])}</select></label>`}<small id="note${i}" role="status"></small></div>`;
     const form = $("form" + i);
@@ -253,7 +268,7 @@ function render(i) {
     $("buy" + i).textContent = "注文 (" + c.cart.length + ")";
     $("buy" + i).disabled = !c.cart.length;
   } else {
-    const el = $(i ? "right" : "left");
+    const el = clientElement(i);
     el.classList.toggle("closed", !c.open);
     $("toggle" + i).textContent =
       (mode === 0 ? "トークを" : "") + (c.open ? "閉じる" : "開く");
@@ -264,11 +279,11 @@ function render(i) {
     $("read" + i).hidden =
       mode !== 2 ||
       $("autoReceipt").checked ||
-      !c.data.some((m) => m.to === i && !m.read);
+      !c.data.some((m) => unread(m, i));
     updateRetry(i);
     if (!c.open) {
       feed.innerHTML =
-        avatar(1 - i) +
+        (group() ? icon("talk", 44) : avatar(1 - i)) +
         "<b>トークを閉じています</b><span>" +
         (c.pending ? "通知が届きました" : "通知はありません") +
         "</span>";
@@ -277,7 +292,7 @@ function render(i) {
     feed.innerHTML = c.data
       .map(
         (m) =>
-          `<div class="bubble ${m.from === i ? "mine" : ""}"><span>${esc(m.text)}</span><small>${m.from === i ? (m.read ? "既読" : "未読") + "<br>" : ""}${m.time}</small></div>`,
+          `<div class="bubble ${m.from === i ? "mine" : ""}"><span>${group() && m.from !== i ? '<b class="author">' + names[m.from] + "</b>" : ""}${esc(m.text)}</span><small>${m.from === i ? readLabel(m) + "<br>" : ""}${m.time}</small></div>`,
       )
       .join("");
     feed.scrollTop = feed.scrollHeight;
@@ -298,7 +313,12 @@ function order(i) {
 function send(i, action, body) {
   const title =
     action === "送信"
-      ? letter(i) + " → " + letter(1 - i) + "「" + body.text.slice(0, 18) + "」"
+      ? letter(i) +
+        " → " +
+        destinations(i, letter) +
+        "「" +
+        body.text.slice(0, 18) +
+        "」"
       : letter(i) + " ・ " + action;
   perform([{ i, action, body }], title);
 }
@@ -312,7 +332,7 @@ function perform(actions, title) {
       };
   const trace = record(sim, actions, settings);
   if (trace.length <= 1) return;
-  recordings.unshift({ frames: trace, title });
+  recordings.unshift({ frames: trace, title, points: readingPoints(trace) });
   recordings.length = Math.min(recordings.length, 12);
   $("recording").replaceChildren(
     ...recordings.map(
@@ -329,7 +349,48 @@ function playLabel() {
       ? icon("play") + "再生"
       : icon("pause") + "一時停止";
 }
+const points = () => recordings[selected]?.points ?? [];
+const pointIndex = () => points().findLastIndex((p) => p.index <= cursor);
+function fastOverview() {
+  return !paused && cursor < length() && +$("speed").value <= 140;
+}
+function narrate() {
+  if (mode === 0) return;
+  const index = pointIndex();
+  const point = points()[index];
+  const fast = fastOverview();
+  const [place, text] = !point
+    ? [
+        "ここで解説",
+        sim.shop
+          ? "商品を検索・注文して、在庫と画面の変化を追ってみよう。"
+          : "メッセージを送ってみよう。再生速度「じっくり」で解説を読めます。",
+      ]
+    : fast
+      ? summary(frames(), last)
+      : [point.place, point.text];
+  if ($("place").textContent !== place) $("place").textContent = place;
+  if ($("reason").textContent !== text) $("reason").textContent = text;
+  $("prevReason").disabled = index <= 0;
+  $("nextReason").disabled = !point;
+  $("nextReason").textContent = fast
+    ? "ここで止める"
+    : point && cursor === length()
+      ? "最初から読む"
+      : "次の解説";
+}
+$("prevReason").onclick = () => seek(points()[pointIndex() - 1].index);
+$("nextReason").onclick = () => {
+  if (fastOverview()) seek(cursor);
+  else seek(points()[pointIndex() + 1]?.index ?? 0);
+};
 function duration() {
+  if (mode !== 0 && $("speed").value === "read") {
+    const index = pointIndex();
+    const n =
+      (points()[index + 1]?.index ?? length() + 1) - points()[index].index;
+    return 3400 / n;
+  }
   return (
     (mode === 0 ? 32 : +$("speed").value) *
     (last?.f === "通信遅延" && [1, 6].includes(last.s) ? 5 : 1)
@@ -344,6 +405,7 @@ function tick() {
 }
 function pause() {
   paused = true;
+  narrate();
   clearTimeout(timer);
   timer = null;
   playLabel();
@@ -353,7 +415,11 @@ function pause() {
 }
 function resume() {
   paused = false;
+  narrate();
   playLabel();
+  $("map")
+    .getAnimations({ subtree: true })
+    .forEach((a) => a.play());
   if (!timer && cursor < length()) timer = setTimeout(tick, duration());
 }
 function seek(position) {
@@ -369,14 +435,17 @@ function paint() {
   const locked = !live();
   $("recording").value = String(selected);
   $("timeline").classList.toggle("review", locked);
-  $("returnHint").textContent = locked ? "操作は「最新へ」" : "端末を操作できます";
+  $("returnHint").textContent = locked
+    ? "操作は「最新へ」"
+    : "端末を操作できます";
   $("recording").disabled = !recordings.length;
   $("position").textContent = cursor + " / " + length();
   $("seek").setAttribute(
     "aria-valuetext",
     cursor + "コマ目　" + (last?.label ?? "操作前"),
   );
-  $("counter").textContent = "通信 " + (frame?.transfers ?? 0) + " 回";
+  $("counter").textContent =
+    "模型の片道 " + (frame?.transfers ?? 0) + " 回 ・ 内訳";
   $("seek").max = length();
   $("seek").value = cursor;
   $("seek").disabled = !length();
@@ -386,9 +455,9 @@ function paint() {
   $("step").disabled = cursor === length();
   $("explore").hidden = mode !== 0 || !length() || sim.shop;
   $("lab").inert = locked;
-  for (const i of [0, 1]) {
+  for (const i of sim.members) {
     render(i);
-    const el = $(i ? "right" : "left");
+    const el = clientElement(i);
     el.classList.toggle(
       "working",
       mode !== 0 && last?.i === i && [0, 1, 7].includes(last.s),
@@ -400,6 +469,7 @@ function paint() {
     $("form" + i).elements[0].readOnly = locked && mode !== 0;
   }
   if (mode !== 0) {
+    narrate();
     map();
     panel();
   } else overview();
@@ -417,12 +487,38 @@ function guide() {
   if (mode === 0) {
     box.innerHTML = length()
       ? "<b>今のやりとりで通信は何回あった？</b><span>予想してから「解剖」で確かめよう。要求、応答、通知を片道ずつ数えます。</span>"
-      : "<b>体験 → 解剖 → 実験</b><span>まずは2人の会話を試そう。個人情報は入力しないでください。</span>";
+      : "<b>体験 → 解剖 → 実験</b><span>まずは会話を試そう。個人情報は入力しないでください。</span>";
     return;
   }
   if (mode === 2) {
     box.innerHTML =
       "<b>実験ミッション</b><span>① 相手が取得しても未読のままにしよう　② 10秒ごとの取得に変えよう　③ 応答消失後の二重投稿を防ごう</span>";
+    return;
+  }
+  if (group()) {
+    const buttons = frames().flatMap(({ event: e }, idx) => {
+      if (!e) return [];
+      let text;
+      if (e.label === "投稿を保存") text = "保存";
+      if (e.push && e.action === "新着通知" && e.s === 7)
+        text = letter(e.i) + " 通知";
+      if (e.label === "既読を記録") text = letter(e.i) + " 既読";
+      if (!text) return [];
+      return [
+        '<button data-frame="' +
+          idx +
+          '" aria-current="' +
+          (idx === cursor) +
+          '">' +
+          text +
+          "　" +
+          idx +
+          "</button>",
+      ];
+    });
+    box.innerHTML =
+      buttons.join("") +
+      "<span>上の「内訳」で端末ごとの通信を確認できます。</span>";
     return;
   }
   const marks = [
@@ -493,6 +589,7 @@ $("end").onclick = () => {
   resume();
 };
 $("speed").onchange = () => {
+  narrate();
   if (timer) {
     clearTimeout(timer);
     timer = setTimeout(tick, duration());
@@ -502,7 +599,7 @@ function overview() {
   const sim = view();
   const shop = sim.shop;
   const stock = sim.db[watchedProduct];
-  const state = (data) =>
+  const state = (data, viewer) =>
     shop
       ? data.some((p) => p.id === stock.id)
         ? stock.name + " " + data.find((p) => p.id === stock.id).stock + "個"
@@ -510,25 +607,31 @@ function overview() {
       : data.length +
         "件" +
         (data.length > 3
-          ? " ・ 末尾" + (data.at(-1).read ? "既読" : "未読")
+          ? " ・ 末尾" +
+            (group() && viewer !== undefined && data.at(-1).from !== viewer
+              ? unread(data.at(-1), viewer)
+                ? "未通知"
+                : "既読通知済"
+              : readLabel(data.at(-1)))
           : "");
-  const clientState = (c) =>
-    c.open ? state(c.data) : c.pending ? "閉 ・ 通知あり" : "閉 ・ 通知なし";
-  const cells = [
-    ["A の画面", clientState(sim.clients[0])],
-    ["サーバー", last ? serverState(last) : "待機中"],
-    ["共有表", state(sim.db)],
-    ["B の画面", clientState(sim.clients[1])],
-  ];
+  const clientState = (c, i) =>
+    c.open ? state(c.data, i) : c.pending ? "閉 ・ 通知あり" : "閉 ・ 通知なし";
+  function summary(snapshot, event) {
+    const clients = snapshot.clients.map((c, i) => [
+      letter(i) + " の画面",
+      clientState(c, i),
+    ]);
+    const server = ["サーバー", event ? serverState(event) : "待機中"];
+    const db = ["共有表", state(snapshot.db)];
+    return group()
+      ? [...clients, server, db]
+      : [clients[0], server, db, clients[1]];
+  }
+  const cells = summary(sim, last);
   const root = $("overview");
   const before = frames()[cursor - 1];
   const old = before
-    ? [
-        clientState(before.clients[0]),
-        before.event ? serverState(before.event) : "待機中",
-        state(before.db),
-        clientState(before.clients[1]),
-      ]
+    ? summary(before, before.event).map(([, value]) => value)
     : [];
   root.innerHTML = cells
     .map(
@@ -549,8 +652,22 @@ function serverState(j) {
 function map() {
   overview();
   const s = last?.s;
-  $("map").innerHTML =
-    `<div class="legend"><span><i></i>リクエスト</span><span><i class="back"></i>レスポンス</span></div>
+  if (group()) {
+    const active = last ? letter(last.i) + " " + names[last.i] : "端末 A・B・C";
+    const moving = transferKind(last);
+    const route = moving ? (s === 1 ? "要求 →" : "← " + moving) : "";
+    const detail = last
+      ? last.local
+        ? last.label
+        : last.action + " ・ " + last.label
+      : "通信待機中";
+    $("map").innerHTML =
+      `<b>${active}</b><div class="route">${route}${moving ? `<span class="packet ${s === 6 ? "return" : ""}" style="--duration:${duration()}ms">${icon("mail")}</span>` : ""}</div>
+   <button id="server">${icon("laptop")}サーバー</button>↔<button id="database">${icon("db")}共有表</button>
+   <b class="progress">${detail}</b>`;
+  } else
+    $("map").innerHTML =
+      `<div class="legend"><span><i></i>リクエスト</span><span><i class="back"></i>レスポンス</span></div>
  ${[0, 1].map((i) => `<div class="wire ${i ? "r" : ""}">${last?.i === i && [1, 6].includes(s) ? `<span class="packet ${s === 6 ? "return" : ""}" style="--duration:${duration()}ms">${icon("mail")}</span>` : ""}</div>`).join("")}
  <button class="node ${[2, 3, 5].includes(s) ? "active" : ""}" id="server">${server}サーバー<small>198.51.100.1</small></button><div class="link">↑ ↓</div>
  <button class="node db ${s === 4 ? "active" : ""}" id="database">${disk}データベース</button>
@@ -584,6 +701,31 @@ function table(head, rows) {
     "</tbody></table>"
   );
 }
+$("counter").onclick = () => {
+  if (!paused) {
+    pause();
+    $("info").addEventListener("close", resume, { once: true });
+  }
+  const rows = frames()
+    .slice(1, cursor + 1)
+    .filter((f) => transferKind(f.event));
+  const counts = { 要求: 0, 応答: 0, 通知: 0 };
+  const transfers = rows.map(({ event: e }, i) => {
+    const kind = transferKind(e);
+    counts[kind]++;
+    const terminal = letter(e.i) + " " + names[e.i];
+    return [
+      i + 1,
+      kind,
+      e.s === 1 ? terminal + " → サーバー" : "サーバー → " + terminal,
+      e.action,
+    ];
+  });
+  modal(`<h2>この模型での片道のやりとり</h2>
+    <p>選んだ操作の先頭から現在のコマまで。要求 ${counts.要求} ＋ 応答 ${counts.応答} ＋ 通知 ${counts.通知} ＝ <b>${rows.length} 回</b></p>
+    <p>LINEの実測値やパケット数ではありません。この例では、通知の後に一覧を別途取得します。通知と一緒に内容を届ける方式なら回数は変わります。</p>
+    ${rows.length ? table("順 種類 経路 操作", transfers) : "送信してから内訳を確認しよう。"}`);
+};
 function inspect(j) {
   if (j.push)
     return modal(
@@ -603,7 +745,7 @@ function inspect(j) {
     j.action === "送信"
       ? names[j.i] +
         " → " +
-        names[1 - j.i] +
+        destinations(j.i, (id) => names[id]) +
         "　受付番号 " +
         letter(j.i) +
         "-" +
@@ -621,7 +763,7 @@ function inspect(j) {
         }[j.action];
   modal(`<h2>#${j.id}　${j.action} ・ ${j.label}</h2>
  ${res ? "サーバー → 端末 " + letter(j.i) : "端末 " + letter(j.i) + " → サーバー"}（模擬）<p>${res ? "応答 " + j.status : j.method + " " + esc(path)}</p>
- <p>${summary}</p><details><summary>端点の本文（JSON）　${size(body)} B</summary><p>送信者 from ・ 宛先 to　0 はソラ、1 はヒナ</p><pre>${data}</pre></details>
+ <p>${summary}</p><details><summary>端点の本文（JSON）　${size(body)} B</summary><p>送信者 from ・ 宛先 to ・ 既読者 readBy　0 はソラ、1 はヒナ、2 はレン</p><pre>${data}</pre></details>
  <details><summary>発展 ・ 通信の階層</summary>
  IP　${route.join(" → ")}<br>TCP ポート　${res ? "443 → " + (50000 + j.i) : 50000 + j.i + " → 443"}<br>
  TLS　経路上では IP とポートは見えます。HTTPS の本文、パス、HTTP ヘッダーは暗号化されます。<br>
@@ -642,7 +784,7 @@ function panel() {
     },
   );
   $("stats").textContent =
-    "要求 " + sim.count + " 回　｜　送受信本文 " + sim.bytes + " B";
+    "累計要求 " + sim.count + " 回　｜　送受信本文 " + sim.bytes + " B";
   const box = $("content");
   if (tab === 1) {
     if (!sim.shop)
@@ -651,10 +793,13 @@ function panel() {
         sim.db.map((m) => [
           m.ticket ? letter(m.from) + "-" + m.ticket : "初期",
           names[m.from],
-          names[m.to],
+          m.to.map((id) => names[id]).join("・"),
           m.time,
           esc(m.text),
-          m.read ? "既読" : "未読",
+          readLabel(m) +
+            (group() && m.readBy.length
+              ? "（" + m.readBy.map((id) => names[id]).join("・") + "）"
+              : ""),
         ]),
       );
     else {
@@ -721,12 +866,20 @@ for (const id of ["reset", "step", "help"])
 $("help").onclick = () =>
   modal(`<h2>送った投稿はどこにある？</h2>
  <p>体験で「おはよう」と送ってみよう。相手のトークを閉じたままだとどうなる？ 個人情報は書かないでください。</p>
- <b>解剖</b><p>体験から解剖に移ると直前の操作を再生します。速度を落とし、前後のコマやスライダーで4か所の変化を確かめよう。最新12操作を選べます。再生しても投稿は増えません。「最新へ」で操作に戻れます。</p>
+ <b>3人トーク</b><p>左上のサービスを「3人トーク」に切り替えると3人で会話できます。送信者には既読の人数を表示します。共有表では、模型の中で誰が既読通知を送ったか確認できます。</p>
+ <b>解剖</b><p>体験から解剖に移ると直前の操作を再生します。上の解説欄で「ここで止める」か「最初から読む」を押すと、解説ごとに進めたり戻したりできます。速度を「じっくり」にすると解説を自動で送ります。1コマずつの操作もできます。最新12操作を選べます。再生しても投稿は増えません。「最新へ」で操作に戻れます。</p>
  <b>実験条件</b><p>通知による自動取得・手動更新・定期取得を端末ごとに選べます。既読の自動通知を外すと自分で通知できます。実験を離れると条件は通常に戻り、記録は残ります。</p>
  <b>実験</b><p>応答消失で投稿したら、正常に戻し、同じ受付番号で再送しよう。二重保存を防ぐ設定だと何が変わる？ 新規送信には新しい番号が付きます。ログインのチェックは認証済みの状態を表します。</p>
  <b>ショッピング</b><p>実験で両方のカートにノートを追加し、到着順を選んで注文。並列処理は省いています。共有表の定価、在庫、割引を変更し、端末で更新して比較できます。検索で隠れた商品もカートに残ります。</p>
  <b>この模型の範囲</b><p>端末とサーバーの処理をブラウザ内で再現します。実際の経路にはパケットの宛先を見て次の転送先を決めるルーターなどがあります。図では中継を省略しています。ログは最新300段階、通信量はJSON本文だけです。</p>
  <p>リセットとサービス切替で通信と実験データが消えます。ノートは別に消去してください。</p>`);
+bindTunnel(() => {
+  const wasPlaying = !paused;
+  pause();
+  return () => {
+    if (wasPlaying) resume();
+  };
+});
 let continueLesson = false;
 $("lesson").addEventListener("click", () => {
   continueLesson = !paused;
@@ -743,7 +896,7 @@ $("service").onchange = () => {
       "サービスを切り替えると実験データが消えます。学習ノートは残ります。切り替えますか？",
     )
   ) {
-    $("service").selectedIndex = Number(sim.shop);
+    $("service").selectedIndex = group() ? 2 : Number(sim.shop);
     return;
   }
   init();

@@ -121,8 +121,8 @@ book.addEventListener("input", (e) => {
   }
 });
 $("lesson").onclick = () => {
-  $("reference").textContent = $("service").selectedIndex
-    ? "メッセージに切り替えて観察しよう。"
+  $("reference").textContent = $("service").selectedIndex === 1
+    ? "トークに切り替えて観察しよう。"
     : "今の状態　" +
       Array.from($("overview").children)
         .map((e) => e.textContent)

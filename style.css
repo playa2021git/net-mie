@@ -947,7 +947,7 @@ main > .bar {
   min-width: 62px;
 }
 #counter {
-  min-width: 98px;
+  min-width: 190px;
   background: #e1f4f2;
   color: #01655e;
   padding: 4px 10px;
@@ -1164,4 +1164,434 @@ main > .bar {
 article.working {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--pale);
+}
+.group .grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.group #third {
+  --accent: #047861;
+  --pale: #dcf6eb;
+}
+.group #overview {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.group #overview > div:nth-child(2) small {
+  color: #7846b9;
+}
+.group #overview > div:nth-child(3) small {
+  color: var(--green);
+}
+.group #overview > div:last-child small {
+  color: var(--muted);
+}
+.group #map {
+  order: -1;
+  grid-column: 1/-1;
+  height: auto;
+  flex-direction: row;
+  gap: 12px;
+  padding: 8px 16px;
+  flex-wrap: wrap;
+  background: #e7eff7;
+  justify-content: flex-start;
+}
+.group #map .progress {
+  margin-left: auto;
+}
+.group .route {
+  position: relative;
+  min-width: 140px;
+  color: var(--green);
+  font-weight: bold;
+  border-bottom: 2px dotted #7391ac;
+  padding-bottom: 5px;
+}
+.group .route .packet {
+  top: calc(100% - 10px);
+}
+.group .author {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.group.chat .head .badge,
+.group.simple #stamp2 {
+  display: none;
+}
+.group .bubble small {
+  white-space: nowrap;
+}
+.group .person {
+  font-size: 13px;
+}
+.group .head {
+  padding-inline: 10px;
+}
+.group #lab {
+  gap: 9px;
+}
+.group #lab label {
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  .group #overview > div {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .group .grid {
+    gap: 7px;
+  }
+  .group #map {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .group .person {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 850px) {
+  .group .grid {
+    grid-template-columns: 1fr;
+  }
+  .group #overview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .group #map .progress {
+    margin: auto;
+  }
+}
+
+/* Keep the reading position independent of the animated path and log. */
+.simple #focus {
+  display: none;
+}
+#focus {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #f3f6fa;
+}
+#overview {
+  position: static;
+  border-radius: 0 0 12px 12px;
+}
+#narration,
+#tripCaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  background: #14384a;
+  border-radius: 12px 12px 0 0;
+  padding: 7px 12px;
+}
+#caption,
+#tripCaption {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.45;
+}
+#caption {
+  flex: 1;
+  min-height: 2.9em;
+}
+#place,
+#tripStage {
+  color: #84efda;
+  font-size: 14px;
+}
+#narration button {
+  font-size: 13px;
+  height: 34px;
+  padding-inline: 8px;
+  color: #fff;
+  border-color: #668393;
+  background: #20495e;
+}
+#narration button:hover {
+  background: #34647a;
+}
+#narration #nextReason {
+  min-width: 104px;
+  background: #96ebd9;
+  color: #113948;
+  border: none;
+}
+#narration #nextReason:hover {
+  background: #cbfff1;
+}
+#narration button:disabled {
+  opacity: 0.55;
+}
+#tunnelOpen {
+  color: #06675f;
+  background: #e6f7f3;
+  border-color: #a6dbd2;
+}
+#tunnel {
+  width: min(800px, 96vw);
+  color: inherit;
+  padding: 22px 26px;
+  line-height: 1.55;
+}
+.tripTitle,
+#tripActions,
+#conditions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tripTitle {
+  justify-content: space-between;
+}
+.tripTitle h2 {
+  font-size: 21px;
+  margin: 0;
+}
+#conditions {
+  margin: 16px 0 12px;
+  gap: 6px;
+}
+#conditions button {
+  flex: 1;
+  padding: 0 5px;
+}
+#conditions [aria-pressed="true"],
+#tripNext {
+  background: #00796f;
+  color: white;
+  border-color: #00796f;
+}
+#tripNext:hover {
+  background: #005f56;
+}
+#journey {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+}
+#journey svg {
+  display: block;
+  width: 100%;
+}
+#train {
+  transform: translateX(10px);
+  transition: transform 1s ease-in-out;
+}
+[data-zone="inside"] #train {
+  transform: translateX(273px);
+}
+[data-zone="after"] #train {
+  transform: translateX(535px);
+}
+#signal {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border-radius: 20px;
+  padding: 4px 12px;
+  background: #046457;
+  color: white;
+  font-size: 13px;
+  font-weight: bold;
+}
+#signal.lost {
+  background: #993912;
+}
+#tripCaption {
+  grid-template-columns: 100px 1fr;
+  min-height: 78px;
+  border-radius: 0 0 12px 12px;
+  padding: 10px 18px;
+}
+#tripResults {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  background: #f4f7fb;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 16px 0;
+  padding: 12px 0;
+  font-size: 13px;
+  color: #4c6577;
+}
+#tripResults div + div {
+  border-left: 1px solid #d0dce6;
+}
+#tripResults b {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  color: #19364a;
+}
+#tripReset {
+  margin-right: auto;
+}
+#tripNext {
+  min-width: 180px;
+}
+.tripNote {
+  margin: 14px 0 0;
+  color: #536a7c;
+  font-size: 13px;
+}
+@media (min-width: 851px) and (max-width: 1150px) {
+  #caption {
+    grid-template-columns: 135px 1fr;
+    font-size: 14px;
+  }
+  #place {
+    font-size: 13px;
+  }
+  .actions button {
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 800px) and (min-width: 851px) {
+  #narration {
+    padding-block: 4px;
+  }
+  .experiment #timeline,
+  .experiment #overview {
+    margin-bottom: 5px;
+  }
+  .experiment main > .bar {
+    margin-block: 6px;
+  }
+}
+@media (max-width: 850px) {
+  #narration {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 4px 8px;
+  }
+  #caption {
+    display: contents;
+    font-size: 14px;
+  }
+  #reason {
+    grid-row: 2;
+    grid-column: 1/-1;
+    min-height: 2.9em;
+  }
+  #narration button {
+    height: 30px;
+  }
+  #place {
+    font-size: 12px;
+  }
+  #overview {
+    font-size: 12px;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 600px) {
+  #tunnel {
+    padding: 12px;
+  }
+  .tripTitle h2 {
+    font-size: 17px;
+  }
+  #tunnel button,
+  .actions button {
+    padding: 0 7px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  #conditions button {
+    height: 54px;
+    white-space: normal;
+  }
+  #signal {
+    top: 3px;
+    right: 3px;
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+  #tripCaption {
+    grid-template-columns: 1fr;
+    gap: 3px;
+    font-size: 14px;
+    padding: 10px;
+    min-height: 120px;
+    align-content: start;
+  }
+  #tripResults {
+    font-size: 11px;
+    min-height: 90px;
+  }
+  #tripResults b {
+    font-size: 13px;
+  }
+  #tripActions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #tripNext {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #train {
+    transition: none;
+  }
+}
+#tripRoute {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 2fr) auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  margin: 12px 0;
+  color: #34556b;
+  font-size: 14px;
+}
+#tripRoute div {
+  display: grid;
+  gap: 4px;
+}
+#tripRoute div span {
+  background: #e2f3f1;
+  color: #00655c;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px;
+}
+#tripRoute div span.break {
+  background: #ffebdc;
+  color: #9b3816;
+}
+#tripRoute > span {
+  font-size: 22px;
+}
+@media (max-width: 600px) {
+  #tripRoute {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #tripRoute div span {
+    font-size: 11px;
+  }
+  #tripRoute > span {
+    font-size: 15px;
+  }
+  #tripResults {
+    margin: 10px 0;
+  }
+  #conditions button {
+    padding-inline: 1px;
+  }
+  #tripNext {
+    margin-left: auto;
+  }
 }
